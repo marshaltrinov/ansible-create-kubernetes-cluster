@@ -65,21 +65,34 @@
     msg: "{{ containerd_versions.stdout_lines }}"
   when: ansible_facts.os_family == "RedHat"
 
-- name: Install containerd.io (exact version or latest if not available)
-  ansible.builtin.dnf:
-    name: "{{ containerd_package }}-{{ containerd_version }}"
-    state: present
+- name: Check available containerd.io versions
+  ansible.builtin.command: dnf list containerd.io --showduplicates
+  register: containerd_versions
+  changed_when: false
+  failed_when: false
   when: ansible_facts.os_family == "RedHat"
-  ignore_errors: true
-  register: containerd_install
 
-- name: Install latest containerd.io if specific version failed
+- name: Display available containerd versions
+  ansible.builtin.debug:
+    msg: "{{ containerd_versions.stdout_lines }}"
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Install containerd.io (use latest available version)
   ansible.builtin.dnf:
     name: "{{ containerd_package }}"
     state: latest
-  when:
-    - ansible_facts.os_family == "RedHat"
-    - containerd_install.failed is defined and containerd_install.failed
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Verify containerd version installed
+  ansible.builtin.command: containerd --version
+  register: containerd_installed_version
+  changed_when: false
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Display installed containerd version
+  ansible.builtin.debug:
+    msg: "Installed containerd version: {{ containerd_installed_version.stdout }}"
+  when: ansible_facts.os_family == "RedHat"
 
 - name: Enable and start containerd service
   ansible.builtin.systemd:

@@ -44,6 +44,11 @@
   changed_when: false
   failed_when: false
 
+- name: Check containerd config exists
+  ansible.builtin.stat:
+    path: "{{ containerd_config_path }}"
+  register: containerd_config_file
+
 - name: Display verification summary
   ansible.builtin.debug:
     msg: |
@@ -53,4 +58,5 @@
       Runc: {{ runc_ver.stdout.split('\n')[0] }}
       CRI: {{ 'containerd' if 'containerd' in crictl_info.stdout else 'OTHER' }}
       CNI Plugins: {{ cni_plugins.stdout_lines | length }} found
-      SystemdCgroup: {{ 'ENABLED' if 'SystemdCgroup = true' in lookup('file', containerd_config_path) else 'DISABLED' }}
+      Config File: {{ 'EXISTS' if containerd_config_file.stat.exists else 'MISSING' }}
+      SystemdCgroup: {{ 'ENABLED' if (containerd_config_file.stat.exists and 'SystemdCgroup = true' in lookup('file', containerd_config_path)) else 'UNKNOWN' }}
