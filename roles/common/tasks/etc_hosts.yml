@@ -1,0 +1,30 @@
+---
+# =============================================================================
+# ETC HOSTS — Update /etc/hosts with all cluster node entries
+# =============================================================================
+
+- name: Build /etc/hosts entries for all cluster nodes
+  ansible.builtin.set_fact:
+    cluster_hosts_entries: |
+      {% for host in groups['k8s_cluster'] %}
+      {{ hostvars[host].node_ip }} {{ host }}
+      {% endfor %}
+  when: groups['k8s_cluster'] is defined
+
+- name: Update /etc/hosts with cluster node entries
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE MANAGED - KUBERNETES CLUSTER NODES"
+    block: "{{ cluster_hosts_entries }}"
+    state: present
+  when: cluster_hosts_entries is defined
+
+- name: Verify /etc/hosts entries
+  ansible.builtin.command: grep -E "ANSIBLE MANAGED - KUBERNETES CLUSTER NODES" -A 10 /etc/hosts
+  register: hosts_check
+  changed_when: false
+  failed_when: false
+
+- name: Display /etc/hosts cluster entries
+  ansible.builtin.debug:
+    msg: "{{ hosts_check.stdout_lines }}"

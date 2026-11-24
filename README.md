@@ -49,20 +49,20 @@ ansible-vault encrypt_string 'your-strong-haproxy-pass' --name 'vault_haproxy_st
 
 ```bash
 # Syntax check
-ansible-playbook -i inventories/dev/hosts.ini site.yml --syntax-check
+ansible-playbook -i inventories/dev/hosts.ini deploy-cluster.yml --syntax-check
 
 # Lint check (requires ansible-lint)
-ansible-lint site.yml
+ansible-lint deploy-cluster.yml
 
 # Dry run (check mode)
-ansible-playbook -i inventories/dev/hosts.ini site.yml --check --diff
+ansible-playbook -i inventories/dev/hosts.ini deploy-cluster.yml --check --diff
 ```
 
 ### 3. Deploy Development Cluster
 
 ```bash
 # Deploy dev cluster (single control plane, 3 workers)
-ansible-playbook -i inventories/dev/hosts.ini site.yml
+ansible-playbook -i inventories/dev/hosts.ini deploy-cluster.yml
 ```
 
 ### 4. Verify Cluster Health
@@ -89,7 +89,7 @@ kubectl get pods -o wide
 
 ```bash
 # Deploy prod cluster (3 control planes with VIP, 1+ workers)
-ansible-playbook -i inventories/prod/hosts.ini site.yml
+ansible-playbook -i inventories/prod/hosts.ini deploy-cluster.yml
 ```
 
 ### 6. Verify Production HA
@@ -219,7 +219,7 @@ keepalived_vip=10.10.0.20
 ## Execution Flow
 
 ```
-site.yml Execution Order:
+deploy-cluster.yml Execution Order:
 ├── 1. common role (ALL nodes)
 │   ├── Disable swap
 │   ├── Load kernel modules (overlay, br_netfilter)

@@ -18,5 +18,8 @@
 - name: Include time sync tasks
   ansible.builtin.include_tasks: time_sync.yml
 
+- name: Include /etc/hosts update tasks
+  ansible.builtin.include_tasks: etc_hosts.yml
+
 - name: Include verification tasks
   ansible.builtin.include_tasks: verification.yml
