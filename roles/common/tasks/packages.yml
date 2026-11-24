@@ -22,11 +22,17 @@
       - ipvsadm
       - socat
       - conntrack-tools
-      - cri-tools
       - ebtables
       - ethtool
     state: present
   when: ansible_facts.os_family == "RedHat"
+
+- name: Try to install cri-tools (optional, may not be in default repos)
+  ansible.builtin.dnf:
+    name: cri-tools
+    state: present
+  when: ansible_facts.os_family == "RedHat"
+  ignore_errors: true
 
 - name: Enable and start chronyd for time synchronization
   ansible.builtin.systemd:
@@ -45,6 +51,7 @@
     - ipvsadm
     - socat
     - conntrack-tools
+    - cri-tools
   register: package_verify
   changed_when: false
   failed_when: false
