@@ -10,7 +10,7 @@
   failed_when: swap_check.stdout != ""
 
 - name: Verify kernel modules are loaded
-  ansible.builtin.command: lsmod | grep -E "{{ kernel_modules | join('|') }}"
+  ansible.builtin.shell: "lsmod | grep -E '{{ kernel_modules | join('|') }}'"
   register: modules_check
   changed_when: false
   failed_when: modules_check.rc != 0

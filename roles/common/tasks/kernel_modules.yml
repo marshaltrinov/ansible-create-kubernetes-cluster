@@ -21,7 +21,7 @@
     mode: '0644'
 
 - name: Verify modules are loaded
-  ansible.builtin.command: lsmod | grep -E "{{ kernel_modules | join('|') }}"
+  ansible.builtin.shell: "lsmod | grep -E '{{ kernel_modules | join('|') }}'"
   register: modules_verify
   changed_when: false
   failed_when: false
