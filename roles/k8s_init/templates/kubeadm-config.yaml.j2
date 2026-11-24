@@ -17,11 +17,9 @@ apiServer:
   certSANs:
     - "{{ control_plane_endpoint.split(':')[0] }}"
     - "127.0.0.1"
-    {% for host in groups['control_plane'] %}
-    {% if host != inventory_hostname %}
+    {%- for host in groups['control_plane'] if hostvars[host].node_ip != hostvars[inventory_hostname].node_ip %}
     - "{{ hostvars[host].node_ip }}"
-    {% endif %}
-    {% endfor %}
+    {%- endfor %}
   extraArgs:
     enable-admission-plugins: NodeRestriction
     audit-log-path: /var/log/kubernetes/audit.log
