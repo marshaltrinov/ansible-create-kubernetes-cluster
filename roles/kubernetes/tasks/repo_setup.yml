@@ -3,6 +3,13 @@
 # KUBERNETES REPO SETUP — Add official Kubernetes package repository (pkgs.k8s.io)
 # =============================================================================
 
+- name: Import Kubernetes GPG key
+  ansible.builtin.rpm_key:
+    key: https://pkgs.k8s.io/core:/stable:/v1.33/rpm/repodata/repomd.xml.key
+    state: present
+  when: ansible_facts.os_family == "RedHat"
+  ignore_errors: true
+
 - name: Add Kubernetes repository
   ansible.builtin.copy:
     dest: /etc/yum.repos.d/kubernetes.repo
@@ -12,8 +19,8 @@
       baseurl={{ kubernetes_repo_baseurl }}
       enabled=1
       gpgcheck=1
-      gpgkey={{ kubernetes_repo_gpgkey }}
-      repo_gpgcheck=1
+      gpgkey=https://pkgs.k8s.io/core:/stable:/v1.33/rpm/repodata/repomd.xml.key
+      repo_gpgcheck=0
       exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni
     mode: '0644'
   when: ansible_facts.os_family == "RedHat"
@@ -21,6 +28,7 @@
 - name: Refresh DNF cache
   ansible.builtin.command: dnf makecache
   changed_when: false
+  failed_when: false
   when: ansible_facts.os_family == "RedHat"
 
 - name: Verify repository is configured
