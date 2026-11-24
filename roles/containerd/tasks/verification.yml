@@ -49,6 +49,16 @@
     path: "{{ containerd_config_path }}"
   register: containerd_config_file
 
+- name: Read containerd config if exists
+  ansible.builtin.slurp:
+    src: "{{ containerd_config_path }}"
+  register: containerd_config_content
+  when: containerd_config_file.stat.exists
+
+- name: Set SystemdCgroup status fact
+  ansible.builtin.set_fact:
+    systemd_cgroup_enabled: "{{ 'SystemdCgroup = true' in (containerd_config_content.content | b64decode) if containerd_config_file.stat.exists else false }}"
+
 - name: Display verification summary
   ansible.builtin.debug:
     msg: |
@@ -59,4 +69,4 @@
       CRI: {{ 'containerd' if 'containerd' in crictl_info.stdout else 'OTHER' }}
       CNI Plugins: {{ cni_plugins.stdout_lines | length }} found
       Config File: {{ 'EXISTS' if containerd_config_file.stat.exists else 'MISSING' }}
-      SystemdCgroup: {{ 'ENABLED' if (containerd_config_file.stat.exists and 'SystemdCgroup = true' in lookup('file', containerd_config_path)) else 'UNKNOWN' }}
+      SystemdCgroup: {{ 'ENABLED' if systemd_cgroup_enabled else 'DISABLED/UNKNOWN' }}
