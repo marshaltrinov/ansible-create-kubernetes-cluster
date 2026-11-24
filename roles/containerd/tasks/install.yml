@@ -3,6 +3,20 @@
 # CONTAINERD INSTALL — Install containerd from Docker repository
 # =============================================================================
 
+- name: Gather distribution facts
+  ansible.builtin.setup:
+    gather_subset:
+      - distribution
+      - distribution_version
+      - distribution_major_version
+      - distribution_release
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Debug distribution info
+  ansible.builtin.debug:
+    msg: "Distribution: {{ ansible_facts.distribution }}, Version: {{ ansible_facts.distribution_version }}, Major: {{ ansible_facts.distribution_major_version }}, Release: {{ ansible_facts.distribution_release }}"
+  when: ansible_facts.os_family == "RedHat"
+
 - name: Determine Docker repository URL based on distribution
   ansible.builtin.set_fact:
     docker_repo_url: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/{{ ansible_facts.distribution_major_version }}/x86_64/stable"
@@ -22,16 +36,50 @@
     mode: '0644'
   when: ansible_facts.os_family == "RedHat"
 
-- name: Refresh DNF cache after adding Docker repo
-  ansible.builtin.command: dnf makecache
+- name: Verify Docker repo file created
+  ansible.builtin.shell: cat /etc/yum.repos.d/docker-ce.repo
+  register: docker_repo_content
   changed_when: false
   when: ansible_facts.os_family == "RedHat"
 
-- name: Install containerd.io
+- name: Display Docker repo content
+  ansible.builtin.debug:
+    msg: "{{ docker_repo_content.stdout }}"
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Refresh DNF cache after adding Docker repo
+  ansible.builtin.command: dnf makecache
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Check available containerd.io versions
+  ansible.builtin.command: dnf list containerd.io --showduplicates
+  register: containerd_versions
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Display available containerd versions
+  ansible.builtin.debug:
+    msg: "{{ containerd_versions.stdout_lines }}"
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Install containerd.io (exact version or latest if not available)
   ansible.builtin.dnf:
     name: "{{ containerd_package }}-{{ containerd_version }}"
     state: present
   when: ansible_facts.os_family == "RedHat"
+  ignore_errors: true
+  register: containerd_install
+
+- name: Install latest containerd.io if specific version failed
+  ansible.builtin.dnf:
+    name: "{{ containerd_package }}"
+    state: latest
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - containerd_install.failed is defined and containerd_install.failed
 
 - name: Enable and start containerd service
   ansible.builtin.systemd:
