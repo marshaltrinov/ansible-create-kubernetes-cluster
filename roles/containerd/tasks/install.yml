@@ -3,17 +3,28 @@
 # CONTAINERD INSTALL — Install containerd from Docker repository
 # =============================================================================
 
+- name: Determine Docker repository URL based on distribution
+  ansible.builtin.set_fact:
+    docker_repo_url: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/{{ ansible_facts.distribution_major_version }}/x86_64/stable"
+    docker_gpg_key: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/gpg"
+  when: ansible_facts.os_family == "RedHat"
+
 - name: Add Docker repository for containerd
   ansible.builtin.copy:
     dest: /etc/yum.repos.d/docker-ce.repo
     content: |
       [docker-ce-stable]
       name=Docker CE Stable - $basearch
-      baseurl={{ docker_repo_baseurl }}
+      baseurl={{ docker_repo_url }}
       enabled=1
       gpgcheck=1
-      gpgkey={{ docker_repo_gpgkey }}
+      gpgkey={{ docker_gpg_key }}
     mode: '0644'
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Refresh DNF cache after adding Docker repo
+  ansible.builtin.command: dnf makecache
+  changed_when: false
   when: ansible_facts.os_family == "RedHat"
 
 - name: Install containerd.io

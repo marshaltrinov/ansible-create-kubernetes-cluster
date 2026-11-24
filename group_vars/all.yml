@@ -43,9 +43,9 @@ containerd_cri_socket: "unix:///run/containerd/containerd.sock"
 # Containerd package name (Docker repository)
 containerd_package: "containerd.io"
 
-# Docker repository base URL for containerd
-docker_repo_baseurl: "https://download.docker.com/linux/centos/9/x86_64/stable"
-docker_repo_gpgkey: "https://download.docker.com/linux/centos/gpg"
+# Docker repository base URL for containerd (auto-detected per distro in tasks)
+# docker_repo_baseurl: "https://download.docker.com/linux/centos/9/x86_64/stable"
+# docker_repo_gpgkey: "https://download.docker.com/linux/centos/gpg"
 
 # -----------------------------------------------------------------------------
 # NETWORK CONFIGURATION
