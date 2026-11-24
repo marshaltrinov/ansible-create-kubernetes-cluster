@@ -1,0 +1,18 @@
+---
+# =============================================================================
+# K8S JOIN ROLE — Main Task List (Join Control Planes and Workers)
+# =============================================================================
+
+- name: Join additional control planes
+  ansible.builtin.include_tasks: join_control_planes.yml
+  when:
+    - inventory_hostname in groups['control_plane']
+    - inventory_hostname != groups['control_plane'][0]
+    - ha_enabled | default(false)
+
+- name: Join worker nodes
+  ansible.builtin.include_tasks: join_workers.yml
+  when: inventory_hostname in groups['workers']
+
+- name: Include verification
+  ansible.builtin.include_tasks: verification.yml

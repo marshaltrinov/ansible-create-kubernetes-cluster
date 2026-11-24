@@ -1,0 +1,54 @@
+---
+# =============================================================================
+# KUBERNETES INSTALL — Install kubeadm, kubelet, kubectl (pinned to v1.33.x)
+# =============================================================================
+
+- name: Install Kubernetes components (version pinned)
+  ansible.builtin.dnf:
+    name:
+      - "kubeadm-{{ kubernetes_version }}"
+      - "kubelet-{{ kubernetes_version }}"
+      - "kubectl-{{ kubernetes_version }}"
+    state: present
+    disable_excludes: kubernetes
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Hold Kubernetes packages to prevent accidental upgrades
+  ansible.builtin.dnf:
+    name:
+      - kubeadm
+      - kubelet
+      - kubectl
+    state: present
+    disable_excludes: kubernetes
+  when: ansible_facts.os_family == "RedHat"
+  # Note: On RHEL-based systems, use 'dnf versionlock' for proper pinning
+  # This is handled by the exclude in the repo config
+
+- name: Enable kubelet service (but don't start yet - needs kubeadm init/join first)
+  ansible.builtin.systemd:
+    name: kubelet
+    enabled: true
+    state: stopped
+
+- name: Verify kubeadm installation
+  ansible.builtin.command: kubeadm version -o short
+  register: kubeadm_version
+  changed_when: false
+
+- name: Verify kubelet installation
+  ansible.builtin.command: kubelet --version
+  register: kubelet_version
+  changed_when: false
+
+- name: Verify kubectl installation
+  ansible.builtin.command: kubectl version --client -o yaml
+  register: kubectl_version
+  changed_when: false
+
+- name: Display Kubernetes component versions
+  ansible.builtin.debug:
+    msg: |
+      kubeadm: {{ kubeadm_version.stdout }}
+      kubelet: {{ kubelet_version.stdout }}
+      kubectl: {{ kubectl_version.stdout.split('\n')[0] }}

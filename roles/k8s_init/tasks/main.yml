@@ -1,0 +1,21 @@
+---
+# =============================================================================
+# K8S INIT ROLE — Main Task List (Initialize First Control Plane + CNI)
+# =============================================================================
+# Runs only on control_plane[0] when cluster not already initialized
+# =============================================================================
+
+- name: Include first master initialization
+  ansible.builtin.include_tasks: init_first_master.yml
+
+- name: Include fetch kubeconfig
+  ansible.builtin.include_tasks: fetch_kubeconfig.yml
+
+- name: Include CNI installation
+  ansible.builtin.include_tasks: install_cni.yml
+
+- name: Include generate join tokens
+  ansible.builtin.include_tasks: generate_join_tokens.yml
+
+- name: Include verification
+  ansible.builtin.include_tasks: verification.yml

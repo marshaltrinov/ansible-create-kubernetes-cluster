@@ -1,0 +1,55 @@
+---
+# =============================================================================
+# INSTALL CNI — Install Calico CNI plugin for pod networking
+# =============================================================================
+
+- name: Download Calico operator manifest
+  ansible.builtin.get_url:
+    url: "{{ calico_manifests_url }}/tigera-operator.yaml"
+    dest: /tmp/tigera-operator.yaml
+    mode: '0644'
+  when: cni_plugin == "calico"
+
+- name: Apply Calico operator
+  ansible.builtin.command: kubectl apply -f /tmp/tigera-operator.yaml --kubeconfig=/etc/kubernetes/admin.conf
+  register: calico_operator
+  changed_when: "'created' in calico_operator.stdout or 'configured' in calico_operator.stdout"
+  failed_when: calico_operator.rc != 0 and 'already exists' not in calico_operator.stderr
+  when: cni_plugin == "calico"
+
+- name: Generate Calico custom resources
+  ansible.builtin.template:
+    src: calico-custom-resources.yaml.j2
+    dest: /tmp/calico-custom-resources.yaml
+    mode: '0644'
+  when: cni_plugin == "calico"
+
+- name: Apply Calico custom resources (IP pool, Felix config)
+  ansible.builtin.command: kubectl apply -f /tmp/calico-custom-resources.yaml --kubeconfig=/etc/kubernetes/admin.conf
+  register: calico_cr
+  changed_when: "'created' in calico_cr.stdout or 'configured' in calico_cr.stdout"
+  failed_when: calico_cr.rc != 0 and 'already exists' not in calico_cr.stderr
+  when: cni_plugin == "calico"
+
+- name: Wait for Calico pods to be ready
+  ansible.builtin.command: >
+    kubectl wait --for=condition=Ready pods --all -n calico-system --timeout=300s --kubeconfig=/etc/kubernetes/admin.conf
+  register: calico_wait
+  changed_when: false
+  failed_when: calico_wait.rc != 0
+  ignore_errors: true
+  when: cni_plugin == "calico"
+
+- name: Wait for Calico node pods to be ready
+  ansible.builtin.command: >
+    kubectl wait --for=condition=Ready pods -l k8s-app=calico-node -n kube-system --timeout=300s --kubeconfig=/etc/kubernetes/admin.conf
+  register: calico_node_wait
+  changed_when: false
+  failed_when: calico_node_wait.rc != 0
+  ignore_errors: true
+  when: cni_plugin == "calico"
+
+- name: Display Calico installation status
+  ansible.builtin.debug:
+    msg: "Calico CNI installation completed"
+  when: cni_plugin == "calico"

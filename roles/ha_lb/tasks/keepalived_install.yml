@@ -1,0 +1,55 @@
+---
+# =============================================================================
+# KEEPALIVED INSTALL — Install and enable Keepalived
+# =============================================================================
+
+- name: Install Keepalived
+  ansible.builtin.dnf:
+    name: keepalived
+    state: present
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Enable and start Keepalived service
+  ansible.builtin.systemd:
+    name: keepalived
+    enabled: true
+    state: started
+
+- name: Create keepalived notify script directory
+  ansible.builtin.file:
+    path: /usr/local/bin
+    state: directory
+    mode: '0755'
+
+- name: Create keepalived notification script
+  ansible.builtin.copy:
+    dest: /usr/local/bin/keepalived-notify.sh
+    content: |
+      #!/bin/bash
+      # Keepalived state transition notification script
+      TYPE=$1
+      NAME=$2
+      STATE=$3
+      logger -t keepalived "VRRP transition: instance=$NAME state=$STATE type=$TYPE"
+      case $STATE in
+        MASTER)
+          logger -t keepalived "VIP acquired on $(hostname)"
+          ;;
+        BACKUP)
+          logger -t keepalived "VIP released on $(hostname)"
+          ;;
+        FAULT)
+          logger -t keepalived "FAULT state on $(hostname)"
+          ;;
+      esac
+    mode: '0755'
+
+- name: Verify Keepalived installation
+  ansible.builtin.command: keepalived -v
+  register: keepalived_version
+  changed_when: false
+  failed_when: false
+
+- name: Display Keepalived version
+  ansible.builtin.debug:
+    msg: "Keepalived version: {{ keepalived_version.stdout }}"

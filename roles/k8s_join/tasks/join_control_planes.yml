@@ -1,0 +1,43 @@
+---
+# =============================================================================
+# JOIN CONTROL PLANES — Join additional control plane nodes to the cluster
+# =============================================================================
+
+- name: Check if node is already part of cluster
+  ansible.builtin.command: >
+    kubectl get node {{ inventory_hostname }} --kubeconfig=/etc/kubernetes/admin.conf
+  register: node_check
+  changed_when: false
+  failed_when: false
+  delegate_to: "{{ groups['control_plane'][0] }}"
+
+- name: Join control plane node
+  ansible.builtin.command: >
+    {{ join_command_control_plane }}
+    --cri-socket={{ containerd_cri_socket }}
+  register: kubeadm_join_cp
+  when: node_check.rc != 0
+  changed_when: "'This node has joined the cluster' in kubeadm_join_cp.stdout"
+  failed_when:
+    - kubeadm_join_cp.rc != 0
+    - "'already in the cluster' not in kubeadm_join_cp.stderr"
+
+- name: Display join output
+  ansible.builtin.debug:
+    msg: "{{ kubeadm_join_cp.stdout_lines }}"
+  when: node_check.rc != 0
+
+- name: Create kubeconfig for root user on joined control plane
+  ansible.builtin.file:
+    path: /root/.kube
+    state: directory
+    mode: '0700'
+  when: node_check.rc != 0
+
+- name: Copy admin.conf to root kubeconfig on joined control plane
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /root/.kube/config
+    remote_src: true
+    mode: '0600'
+  when: node_check.rc != 0

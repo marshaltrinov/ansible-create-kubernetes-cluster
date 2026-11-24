@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# CONTAINERD ROLE — Main Task List (Container Runtime for All Nodes)
+# =============================================================================
+
+- name: Include containerd install tasks
+  ansible.builtin.include_tasks: install.yml
+
+- name: Include containerd config tasks
+  ansible.builtin.include_tasks: config.yml
+
+- name: Include verification tasks
+  ansible.builtin.include_tasks: verification.yml

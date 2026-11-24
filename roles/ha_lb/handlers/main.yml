@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# HA LB ROLE — Handlers
+# =============================================================================
+
+- name: Restart haproxy
+  ansible.builtin.systemd:
+    name: haproxy
+    state: restarted
+    daemon_reload: true
+
+- name: Restart keepalived
+  ansible.builtin.systemd:
+    name: keepalived
+    state: restarted
+    daemon_reload: true

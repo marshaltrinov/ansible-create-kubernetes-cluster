@@ -1,0 +1,181 @@
+# =============================================================================
+# KUBERNETES CLUSTER — Global Variables
+# =============================================================================
+# This file contains all configurable variables for the Kubernetes cluster deployment.
+# For production, consider using Ansible Vault for sensitive values.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# KUBERNETES VERSION PINNING
+# -----------------------------------------------------------------------------
+# Exact Kubernetes version to deploy (patch version from v1.33.x)
+kubernetes_version: "1.33.1"
+
+# Major.minor version for repository URL construction
+kubernetes_version_major_minor: "1.33"
+
+# Official Kubernetes package repository (pkgs.k8s.io)
+# Using the stable channel for v1.33
+kubernetes_repo_baseurl: "https://pkgs.k8s.io/core:/stable:/v1.33/rpm/"
+
+# GPG key for Kubernetes packages
+kubernetes_repo_gpgkey: "https://pkgs.k8s.io/core:/stable:/v1.33/rpm/repodata/repomd.xml.key"
+
+# -----------------------------------------------------------------------------
+# CONTAINERD CONFIGURATION
+# -----------------------------------------------------------------------------
+# Containerd version to install (pinned for reproducibility)
+containerd_version: "1.7.13"
+
+# Containerd config file path
+containerd_config_path: "/etc/containerd/config.toml"
+
+# Use systemd cgroup driver (required for Kubernetes)
+containerd_systemd_cgroup: true
+
+# Pause image matching Kubernetes 1.33
+# Check: kubeadm config images list --kubernetes-version=v1.33.1
+containerd_sandbox_image: "registry.k8s.io/pause:3.10"
+
+# CRI socket path for kubelet
+containerd_cri_socket: "unix:///run/containerd/containerd.sock"
+
+# Containerd package name (Docker repository)
+containerd_package: "containerd.io"
+
+# Docker repository base URL for containerd
+docker_repo_baseurl: "https://download.docker.com/linux/centos/9/x86_64/stable"
+docker_repo_gpgkey: "https://download.docker.com/linux/centos/gpg"
+
+# -----------------------------------------------------------------------------
+# NETWORK CONFIGURATION
+# -----------------------------------------------------------------------------
+# Pod network CIDR (must match CNI configuration)
+# Calico default: 192.168.0.0/16, but we use 10.244.0.0/16 for compatibility
+pod_network_cidr: "10.244.0.0/16"
+
+# Service CIDR (ClusterIP range)
+service_cidr: "10.96.0.0/12"
+
+# CNI plugin to install: "calico" or "cilium"
+cni_plugin: "calico"
+
+# Calico version (pinned for reproducibility)
+calico_version: "v3.27.3"
+
+# Calico manifests URL
+calico_manifests_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests"
+
+# -----------------------------------------------------------------------------
+# KERNEL MODULES & SYSCTL (Required for Kubernetes)
+# -----------------------------------------------------------------------------
+# Kernel modules to load on all nodes
+kernel_modules:
+  - overlay
+  - br_netfilter
+
+# Sysctl parameters for Kubernetes networking
+# Applied via /etc/sysctl.d/99-kubernetes.conf
+sysctl_params:
+  # Bridge netfilter settings (required for CNI)
+  net.bridge.bridge-nf-call-iptables: 1
+  net.bridge.bridge-nf-call-ip6tables: 1
+
+  # IP forwarding (required for pod networking)
+  net.ipv4.ip_forward: 1
+  net.ipv4.conf.all.forwarding: 1
+  net.ipv4.conf.default.forwarding: 1
+
+  # Additional recommended settings
+  net.ipv4.conf.all.rp_filter: 0
+  net.ipv4.conf.default.rp_filter: 0
+  net.ipv4.neigh.default.gc_thresh1: 80000
+  net.ipv4.neigh.default.gc_thresh2: 90000
+  net.ipv4.neigh.default.gc_thresh3: 100000
+
+  # Connection tracking (for high-scale clusters)
+  net.netfilter.nf_conntrack_max: 1000000
+  net.netfilter.nf_conntrack_tcp_timeout_established: 86400
+
+  # Inotify limits (for large clusters with many pods)
+  fs.inotify.max_user_watches: 524288
+  fs.inotify.max_user_instances: 512
+
+  # File handle limits
+  fs.file-max: 2097152
+
+# -----------------------------------------------------------------------------
+# SWAP CONFIGURATION
+# -----------------------------------------------------------------------------
+# Disable swap permanently (required by kubelet)
+disable_swap: true
+
+# -----------------------------------------------------------------------------
+# TIME SYNCHRONIZATION
+# -----------------------------------------------------------------------------
+# NTP servers for chrony (Google Public NTP by default)
+ntp_servers:
+  - "time1.google.com"
+  - "time2.google.com"
+  - "time3.google.com"
+  - "time4.google.com"
+
+# Networks allowed to query this chrony instance
+chrony_allow_networks:
+  - "10.0.0.0/8"
+  - "192.168.0.0/16"
+  - "172.16.0.0/12"
+
+# -----------------------------------------------------------------------------
+# KUBELET CONFIGURATION
+# -----------------------------------------------------------------------------
+# Cgroup driver (must match containerd config)
+kubelet_cgroup_driver: "systemd"
+
+# Maximum pods per node
+kubelet_max_pods: 110
+
+# Kubelet config file path
+kubelet_config_path: "/var/lib/kubelet/config.yaml"
+
+# -----------------------------------------------------------------------------
+# HA PROXY / KEEPALIVED (Production Only - Control Plane Nodes)
+# -----------------------------------------------------------------------------
+# Enable HA load balancer (set to true in prod inventory group_vars)
+ha_enabled: false
+
+# HAProxy configuration
+haproxy_stats_port: 9000
+haproxy_stats_user: "admin"
+haproxy_stats_password: "changeme"  # Override with vault in production
+
+# Keepalived configuration
+keepalived_virtual_router_id: 51
+keepalived_priority_base: 100
+keepalived_advert_int: 1
+keepalived_auth_type: "PASS"
+keepalived_auth_pass: "changeme"  # Override with vault in production
+
+# Keepalived interface (will be overridden in prod inventory)
+keepalived_interface: "eth0"
+keepalived_vip: "10.10.0.20"
+
+# -----------------------------------------------------------------------------
+# CLUSTER CONFIGURATION (Overridden per environment)
+# -----------------------------------------------------------------------------
+# Cluster name (used in kubeadm config)
+cluster_name: "kubernetes"
+
+# Control plane endpoint (IP:port or DNS:port)
+# Dev: single control plane IP
+# Prod: VIP managed by Keepalived
+control_plane_endpoint: "10.10.0.11:6443"
+
+# -----------------------------------------------------------------------------
+# DERIVED VARIABLES (Computed in tasks, do not set manually)
+# -----------------------------------------------------------------------------
+# k8s_initialized: set to true after first control plane init (fact)
+# join_token: generated dynamically via kubeadm token create
+# join_ca_cert_hash: generated dynamically via openssl
+# join_command_control_plane: full join command with --control-plane --certificate-key
+# join_command_worker: full join command for worker nodes

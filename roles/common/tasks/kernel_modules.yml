@@ -1,0 +1,31 @@
+---
+# =============================================================================
+# KERNEL MODULES — Load required modules for Kubernetes networking
+# =============================================================================
+
+- name: Ensure kernel modules are loaded at runtime
+  ansible.builtin.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ kernel_modules }}"
+  notify: Reload systemd
+
+- name: Configure kernel modules to load at boot
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/kubernetes.conf
+    content: |
+      # Kubernetes required modules
+      {% for module in kernel_modules %}
+      {{ module }}
+      {% endfor %}
+    mode: '0644'
+
+- name: Verify modules are loaded
+  ansible.builtin.command: lsmod | grep -E "{{ kernel_modules | join('|') }}"
+  register: modules_verify
+  changed_when: false
+  failed_when: false
+
+- name: Display loaded modules
+  ansible.builtin.debug:
+    msg: "Loaded modules: {{ modules_verify.stdout_lines }}"

@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# COMMON ROLE — Main Task List (OS Baseline for All Nodes)
+# =============================================================================
+
+- name: Include swap disable tasks
+  ansible.builtin.include_tasks: swap_disable.yml
+
+- name: Include kernel modules tasks
+  ansible.builtin.include_tasks: kernel_modules.yml
+
+- name: Include sysctl tasks
+  ansible.builtin.include_tasks: sysctl.yml
+
+- name: Include packages tasks
+  ansible.builtin.include_tasks: packages.yml
+
+- name: Include time sync tasks
+  ansible.builtin.include_tasks: time_sync.yml
+
+- name: Include verification tasks
+  ansible.builtin.include_tasks: verification.yml
