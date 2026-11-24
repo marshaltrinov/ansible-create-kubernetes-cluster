@@ -9,6 +9,12 @@
     state: directory
     mode: '0755'
 
+- name: Create kubelet systemd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/kubelet.service.d
+    state: directory
+    mode: '0755'
+
 - name: Generate kubelet configuration
   ansible.builtin.template:
     src: kubelet-config.yaml.j2
