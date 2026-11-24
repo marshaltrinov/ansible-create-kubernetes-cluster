@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# KUBERNETES ROLE — Main Task List (kubeadm, kubelet, kubectl for All Nodes)
+# =============================================================================
+
+- name: Include Kubernetes repo setup
+  ansible.builtin.include_tasks: repo_setup.yml
+
+- name: Include Kubernetes install tasks
+  ansible.builtin.include_tasks: install.yml
+
+- name: Include kubelet config tasks
+  ansible.builtin.include_tasks: kubelet_config.yml
+
+- name: Include verification tasks
+  ansible.builtin.include_tasks: verification.yml

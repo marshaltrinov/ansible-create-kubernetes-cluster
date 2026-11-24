@@ -1,0 +1,21 @@
+---
+# =============================================================================
+# COMMON ROLE — Handlers
+# =============================================================================
+
+- name: Apply sysctl
+  ansible.builtin.command: sysctl --system
+  register: sysctl_output
+  changed_when: "'Applying' in sysctl_output.stdout"
+  listen: Apply sysctl
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  listen: Reload systemd
+
+- name: Restart chronyd
+  ansible.builtin.systemd:
+    name: chronyd
+    state: restarted
+  listen: Restart chronyd

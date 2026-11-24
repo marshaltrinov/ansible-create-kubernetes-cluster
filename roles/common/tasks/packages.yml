@@ -1,0 +1,55 @@
+---
+# =============================================================================
+# PACKAGES — Install base packages required for Kubernetes
+# =============================================================================
+
+- name: Update all packages to latest
+  ansible.builtin.dnf:
+    name: '*'
+    state: latest
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Install required system packages
+  ansible.builtin.dnf:
+    name:
+      - curl
+      - wget
+      - vim
+      - bash-completion
+      - chrony
+      - iproute-tc
+      - iptables
+      - ipvsadm
+      - socat
+      - conntrack-tools
+      - cri-tools
+      - ebtables
+      - ethtool
+    state: present
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Enable and start chronyd for time synchronization
+  ansible.builtin.systemd:
+    name: chronyd
+    enabled: true
+    state: started
+
+- name: Verify critical packages installed
+  ansible.builtin.command: rpm -q {{ item }}
+  loop:
+    - curl
+    - wget
+    - chrony
+    - iproute-tc
+    - iptables
+    - ipvsadm
+    - socat
+    - conntrack-tools
+  register: package_verify
+  changed_when: false
+  failed_when: false
+
+- name: Display package verification results
+  ansible.builtin.debug:
+    msg: "{{ item.item }}: {{ 'INSTALLED' if item.rc == 0 else 'MISSING' }}"
+  loop: "{{ package_verify.results }}"

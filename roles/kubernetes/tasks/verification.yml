@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# KUBERNETES VERIFICATION — Verify Kubernetes components installed correctly
+# =============================================================================
+
+- name: Check kubeadm version
+  ansible.builtin.command: kubeadm version -o short
+  register: kubeadm_ver
+  changed_when: false
+
+- name: Check kubelet version
+  ansible.builtin.command: kubelet --version
+  register: kubelet_ver
+  changed_when: false
+
+- name: Check kubectl version
+  ansible.builtin.command: kubectl version --client -o yaml
+  register: kubectl_ver
+  changed_when: false
+
+- name: Verify kubelet systemd drop-in exists
+  ansible.builtin.stat:
+    path: /etc/systemd/system/kubelet.service.d/10-kubeadm.conf
+  register: kubelet_dropin
+
+- name: Verify kubelet config exists
+  ansible.builtin.stat:
+    path: "{{ kubelet_config_path }}"
+  register: kubelet_config_file
+
+- name: Display verification summary
+  ansible.builtin.debug:
+    msg: |
+      === Kubernetes Components Verification ===
+      kubeadm: {{ kubeadm_ver.stdout }}
+      kubelet: {{ kubelet_ver.stdout }}
+      kubectl: {{ kubectl_ver.stdout.split('\n')[0] }}
+      Kubelet Drop-in: {{ 'EXISTS' if kubelet_dropin.stat.exists else 'MISSING' }}
+      Kubelet Config: {{ 'EXISTS' if kubelet_config_file.stat.exists else 'MISSING' }}
+      Cgroup Driver: {{ kubelet_cgroup_driver }}
+      Max Pods: {{ kubelet_max_pods }}

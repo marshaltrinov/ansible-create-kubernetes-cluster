@@ -1,0 +1,60 @@
+---
+# =============================================================================
+# GENERATE JOIN TOKENS — Create join commands for control planes and workers
+# =============================================================================
+
+- name: Generate join command for additional control planes
+  ansible.builtin.command: >
+    kubeadm token create --print-join-command --kubeconfig=/etc/kubernetes/admin.conf
+  register: join_token_control_plane_raw
+  changed_when: true
+  failed_when: false
+
+- name: Get certificate key for control plane join
+  ansible.builtin.command: >
+    kubeadm init phase upload-certs --upload-certs --kubeconfig=/etc/kubernetes/admin.conf
+  register: cert_key_output
+  changed_when: true
+  failed_when: false
+
+- name: Extract certificate key
+  ansible.builtin.set_fact:
+    cert_key: "{{ cert_key_output.stdout.split('\n')[-1] }}"
+  when: cert_key_output.rc == 0
+
+- name: Build control plane join command
+  ansible.builtin.set_fact:
+    join_command_control_plane: "{{ join_token_control_plane_raw.stdout }} --control-plane --certificate-key {{ cert_key }}"
+
+- name: Generate join command for worker nodes
+  ansible.builtin.command: >
+    kubeadm token create --print-join-command --kubeconfig=/etc/kubernetes/admin.conf
+  register: join_token_worker_raw
+  changed_when: true
+  failed_when: false
+
+- name: Build worker join command
+  ansible.builtin.set_fact:
+    join_command_worker: "{{ join_token_worker_raw.stdout }}"
+
+- name: Generate CA certificate hash
+  ansible.builtin.command: >
+    openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | openssl rsa -pubin -outform der 2>/dev/null | openssl dgst -sha256 -hex | sed 's/^.* //'
+  register: ca_cert_hash
+  changed_when: false
+  failed_when: false
+
+- name: Set CA cert hash fact
+  ansible.builtin.set_fact:
+    join_ca_cert_hash: "{{ ca_cert_hash.stdout }}"
+
+- name: Display join commands (for reference)
+  ansible.builtin.debug:
+    msg: |
+      Control Plane Join Command:
+      {{ join_command_control_plane }}
+
+      Worker Join Command:
+      {{ join_command_worker }}
+
+      CA Cert Hash: {{ join_ca_cert_hash }}

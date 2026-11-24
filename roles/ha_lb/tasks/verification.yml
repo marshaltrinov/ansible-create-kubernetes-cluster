@@ -1,0 +1,64 @@
+---
+# =============================================================================
+# HA LB VERIFICATION — Verify HAProxy and Keepalived are working correctly
+# =============================================================================
+
+- name: Check HAProxy service status
+  ansible.builtin.systemd:
+    name: haproxy
+  register: haproxy_status
+
+- name: Check Keepalived service status
+  ansible.builtin.systemd:
+    name: keepalived
+  register: keepalived_status
+
+- name: Verify HAProxy is active
+  ansible.builtin.assert:
+    that:
+      - haproxy_status.status.ActiveState == "active"
+    fail_msg: "HAProxy service is not active!"
+    quiet: true
+
+- name: Verify Keepalived is active
+  ansible.builtin.assert:
+    that:
+      - keepalived_status.status.ActiveState == "active"
+    fail_msg: "Keepalived service is not active!"
+    quiet: true
+
+- name: Check if VIP is bound on this node
+  ansible.builtin.shell: ip addr show {{ keepalived_interface }} | grep -w "{{ keepalived_vip }}"
+  register: vip_check
+  changed_when: false
+  failed_when: false
+
+- name: Test HAProxy stats endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ haproxy_stats_port }}/stats"
+    user: "{{ haproxy_stats_user }}"
+    password: "{{ haproxy_stats_password }}"
+    method: GET
+    status_code: 200
+    timeout: 10
+  register: haproxy_stats
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+
+- name: Test Kubernetes API health check via HAProxy
+  ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" --max-time 5 https://127.0.0.1:6443/healthz
+  register: api_health_check
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+
+- name: Display verification summary
+  ansible.builtin.debug:
+    msg: |
+      === HA Load Balancer Verification ===
+      HAProxy: {{ haproxy_status.status.ActiveState }}
+      Keepalived: {{ keepalived_status.status.ActiveState }}
+      VIP Bound: {{ 'YES' if vip_check.rc == 0 else 'NO (this node is BACKUP)' }}
+      HAProxy Stats: {{ 'ACCESSIBLE' if haproxy_stats.status == 200 else 'NOT ACCESSIBLE' }}
+      API Health Check: {{ 'HEALTHY (200)' if api_health_check.stdout == '200' else 'NOT READY (expected before cluster init)' }}

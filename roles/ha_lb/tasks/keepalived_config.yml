@@ -1,0 +1,32 @@
+---
+# =============================================================================
+# KEEPALIVED CONFIG — Configure Keepalived for VIP management
+# =============================================================================
+
+- name: Generate Keepalived configuration
+  ansible.builtin.template:
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+    mode: '0644'
+    backup: true
+  notify: Restart keepalived
+
+- name: Apply Keepalived configuration immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Validate Keepalived configuration syntax
+  ansible.builtin.command: keepalived --check-config
+  register: keepalived_config_check
+  changed_when: false
+  failed_when: keepalived_config_check.rc != 0
+
+- name: Wait for VIP to be bound on this node (if master)
+  ansible.builtin.wait_for:
+    path: "/sys/class/net/{{ keepalived_interface }}/operstate"
+    state: present
+    timeout: 10
+  ignore_errors: true
+
+- name: Display Keepalived config validation
+  ansible.builtin.debug:
+    msg: "Keepalived configuration valid"

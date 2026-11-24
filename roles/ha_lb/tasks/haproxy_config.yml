@@ -1,0 +1,32 @@
+---
+# =============================================================================
+# HAPROXY CONFIG — Configure HAProxy for Kubernetes API server load balancing
+# =============================================================================
+
+- name: Generate HAProxy configuration
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    mode: '0644'
+    backup: true
+  notify: Restart haproxy
+
+- name: Apply HAProxy configuration immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Validate HAProxy configuration syntax
+  ansible.builtin.command: haproxy -c -f /etc/haproxy/haproxy.cfg
+  register: haproxy_config_check
+  changed_when: false
+  failed_when: haproxy_config_check.rc != 0
+
+- name: Wait for HAProxy to be ready on port 6443
+  ansible.builtin.wait_for:
+    port: 6443
+    host: "0.0.0.0"
+    state: started
+    timeout: 30
+
+- name: Display HAProxy config validation
+  ansible.builtin.debug:
+    msg: "HAProxy configuration valid"

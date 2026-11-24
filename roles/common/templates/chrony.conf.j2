@@ -1,0 +1,38 @@
+# =============================================================================
+# CHRONY CONFIGURATION - Managed by Ansible
+# =============================================================================
+
+# NTP servers
+{% for server in ntp_servers %}
+server {{ server }} iburst
+{% endfor %}
+
+# Allow NTP client access from local networks
+{% for network in chrony_allow_networks %}
+allow {{ network }}
+{% endfor %}
+
+# Serve time even if not synchronized to a time source
+local stratum 10
+
+# Record the rate at which the system clock gains/losses time
+driftfile /var/lib/chrony/drift
+
+# Allow the system clock to be stepped in the first three updates
+# if its offset is larger than 1 second
+makestep 1.0 3
+
+# Enable kernel synchronization of the real-time clock (RTC)
+rtcsync
+
+# Enable hardware timestamping on all interfaces that support it
+hwtimestamp *
+
+# Increase the minimum number of selectable sources required to synchronize
+minsources 2
+
+# Log changes to the system clock
+logchange 0.5
+
+# Log measurements, statistics, and tracking
+logdir /var/log/chrony

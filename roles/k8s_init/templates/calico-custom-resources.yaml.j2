@@ -1,0 +1,50 @@
+# =============================================================================
+# CALICO CUSTOM RESOURCES - Managed by Ansible
+# =============================================================================
+# IPPool and FelixConfiguration for Calico CNI
+# =============================================================================
+
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    ipPools:
+      - blockSize: 26
+        cidr: {{ pod_network_cidr }}
+        encapsulation: VXLANCrossSubnet
+        natOutgoing: Enabled
+        nodeSelector: all()
+    nodeAddressAutodetectionV4:
+      interface: "eth.*"
+    containerIPForwarding: Enabled
+---
+apiVersion: operator.tigera.io/v1
+kind: APIServer
+metadata:
+  name: default
+spec: {}
+---
+apiVersion: projectcalico.org/v3
+kind: FelixConfiguration
+metadata:
+  name: default
+spec:
+  ipipEnabled: false
+  vxlanEnabled: true
+  vxlanPort: 4789
+  vxlanVNI: 4096
+  chainInsertMode: Append
+  logSeverityScreen: Info
+  reportingInterval: 0
+  reportingTTL: 1800
+  healthEnabled: true
+  healthPort: 9099
+  prometheusMetricsEnabled: true
+  prometheusMetricsPort: 9091
+  prometheusGoMetricsEnabled: true
+  prometheusProcessMetricsEnabled: true
+  featureGates:
+    - FailoverPolicy=true
+    - EgressGateways=true

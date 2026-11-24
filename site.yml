@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# KUBERNETES CLUSTER DEPLOYMENT — Main Entry Point
+# =============================================================================
+# Usage:
+#   Development:  ansible-playbook -i inventories/dev/hosts.ini site.yml
+#   Production:   ansible-playbook -i inventories/prod/hosts.ini site.yml
+# =============================================================================
+
+- name: Kubernetes Cluster Deployment — OS Baseline (All Nodes)
+  hosts: all
+  roles:
+    - common
+    - containerd
+    - kubernetes
+
+- name: HA Load Balancer Setup — HAProxy + Keepalived (Production Control Planes Only)
+  hosts: control_plane
+  roles:
+    - ha_lb
+  when: ha_enabled | default(false)
+
+- name: Initialize Kubernetes Control Plane — First Master + CNI
+  hosts: control_plane[0]
+  roles:
+    - k8s_init
+  when: not k8s_initialized | default(false)
+
+- name: Join Additional Control Planes — Stacked HA Topology
+  hosts: control_plane[1:]
+  roles:
+    - k8s_join
+  when:
+    - ha_enabled | default(false)
+    - not k8s_initialized | default(false)
+
+- name: Join Worker Nodes — Workload Nodes
+  hosts: workers
+  roles:
+    - k8s_join
+  when: not k8s_initialized | default(false)

@@ -1,0 +1,40 @@
+---
+# =============================================================================
+# CONTAINERD CONFIG — Generate containerd configuration for Kubernetes
+# =============================================================================
+
+- name: Create containerd config directory
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    mode: '0755'
+
+- name: Generate containerd configuration
+  ansible.builtin.template:
+    src: config.toml.j2
+    dest: "{{ containerd_config_path }}"
+    mode: '0644'
+    backup: true
+  notify: Restart containerd
+
+- name: Apply containerd configuration immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for containerd to be ready
+  ansible.builtin.wait_for:
+    path: /run/containerd/containerd.sock
+    state: present
+    timeout: 30
+
+- name: Verify containerd configuration
+  ansible.builtin.command: containerd config dump
+  register: containerd_config_dump
+  changed_when: false
+  failed_when: false
+
+- name: Check SystemdCgroup is enabled
+  ansible.builtin.assert:
+    that:
+      - "'SystemdCgroup = true' in containerd_config_dump.stdout"
+    fail_msg: "Containerd SystemdCgroup not enabled!"
+    quiet: true

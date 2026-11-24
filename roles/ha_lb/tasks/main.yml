@@ -1,0 +1,21 @@
+---
+# =============================================================================
+# HA LB ROLE — Main Task List (HAProxy + Keepalived for Production Control Planes)
+# =============================================================================
+# Only runs when ha_enabled is true (production environment)
+# =============================================================================
+
+- name: Include HAProxy install tasks
+  ansible.builtin.include_tasks: haproxy_install.yml
+
+- name: Include HAProxy config tasks
+  ansible.builtin.include_tasks: haproxy_config.yml
+
+- name: Include Keepalived install tasks
+  ansible.builtin.include_tasks: keepalived_install.yml
+
+- name: Include Keepalived config tasks
+  ansible.builtin.include_tasks: keepalived_config.yml
+
+- name: Include verification tasks
+  ansible.builtin.include_tasks: verification.yml

@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# K8S INIT VERIFICATION — Verify cluster initialization and health
+# =============================================================================
+
+- name: Wait for control plane components to be healthy
+  ansible.builtin.command: >
+    kubectl wait --for=condition=Ready nodes --all --timeout=300s --kubeconfig=/etc/kubernetes/admin.conf
+  register: nodes_ready
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+
+- name: Get node status
+  ansible.builtin.command: kubectl get nodes -o wide --kubeconfig=/etc/kubernetes/admin.conf
+  register: nodes_status
+  changed_when: false
+
+- name: Get all pods status
+  ansible.builtin.command: kubectl get pods -A -o wide --kubeconfig=/etc/kubernetes/admin.conf
+  register: all_pods
+  changed_when: false
+
+- name: Get component statuses
+  ansible.builtin.command: kubectl get componentstatuses --kubeconfig=/etc/kubernetes/admin.conf
+  register: component_status
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+
+- name: Check kube-system pods
+  ansible.builtin.command: kubectl get pods -n kube-system --kubeconfig=/etc/kubernetes/admin.conf
+  register: kube_system_pods
+  changed_when: false
+
+- name: Display verification summary
+  ansible.builtin.debug:
+    msg: |
+      === Cluster Initialization Verification ===
+      Nodes:
+      {{ nodes_status.stdout }}
+
+      All Pods:
+      {{ all_pods.stdout }}
+
+      Component Statuses:
+      {{ component_status.stdout }}
+
+      Kube-system Pods:
+      {{ kube_system_pods.stdout }}
+
+      Join Commands Available: {{ join_command_control_plane is defined and join_command_worker is defined }}

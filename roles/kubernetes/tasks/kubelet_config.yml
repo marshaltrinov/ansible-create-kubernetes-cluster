@@ -1,0 +1,35 @@
+---
+# =============================================================================
+# KUBELET CONFIG — Configure kubelet for Kubernetes cluster
+# =============================================================================
+
+- name: Create kubelet config directory
+  ansible.builtin.file:
+    path: /var/lib/kubelet
+    state: directory
+    mode: '0755'
+
+- name: Generate kubelet configuration
+  ansible.builtin.template:
+    src: kubelet-config.yaml.j2
+    dest: "{{ kubelet_config_path }}"
+    mode: '0644'
+    backup: true
+  notify: Restart kubelet
+
+- name: Configure kubelet systemd drop-in for cgroup driver
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/kubelet.service.d/10-kubeadm.conf
+    content: |
+      [Service]
+      Environment="KUBELET_KUBECONFIG_ARGS=--bootstrap-kubeconfig=/etc/kubernetes/bootstrap-kubelet.conf --kubeconfig=/etc/kubernetes/kubelet.conf"
+      Environment="KUBELET_CONFIG_ARGS=--config=/var/lib/kubelet/config.yaml"
+      Environment="KUBELET_SYSTEM_ARGS=--container-runtime-endpoint={{ containerd_cri_socket }}"
+      Environment="KUBELET_EXTRA_ARGS=--cgroup-driver=systemd --max-pods={{ kubelet_max_pods }}"
+      ExecStart=
+      ExecStart=/usr/bin/kubelet $KUBELET_KUBECONFIG_ARGS $KUBELET_CONFIG_ARGS $KUBELET_SYSTEM_ARGS $KUBELET_EXTRA_ARGS
+    mode: '0644'
+  notify: Reload systemd
+
+- name: Apply kubelet configuration immediately
+  ansible.builtin.meta: flush_handlers

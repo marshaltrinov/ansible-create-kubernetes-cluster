@@ -1,0 +1,33 @@
+---
+# =============================================================================
+# SYSCTL — Configure kernel parameters for Kubernetes networking
+# =============================================================================
+
+- name: Create sysctl configuration for Kubernetes
+  ansible.builtin.template:
+    src: 99-kubernetes-sysctl.conf.j2
+    dest: /etc/sysctl.d/99-kubernetes.conf
+    mode: '0644'
+  notify: Apply sysctl
+
+- name: Apply sysctl settings immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify sysctl parameters are applied
+  ansible.builtin.command: sysctl -a
+  register: sysctl_verify
+  changed_when: false
+  failed_when: false
+
+- name: Check critical sysctl parameters
+  ansible.builtin.assert:
+    that:
+      - "'net.bridge.bridge-nf-call-iptables = 1' in sysctl_verify.stdout"
+      - "'net.bridge.bridge-nf-call-ip6tables = 1' in sysctl_verify.stdout"
+      - "'net.ipv4.ip_forward = 1' in sysctl_verify.stdout"
+    fail_msg: "Critical sysctl parameters not applied correctly"
+    quiet: true
+
+- name: Display applied sysctl parameters
+  ansible.builtin.debug:
+    msg: "Kubernetes sysctl parameters applied successfully"

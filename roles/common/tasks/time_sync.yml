@@ -1,0 +1,40 @@
+---
+# =============================================================================
+# TIME SYNCHRONIZATION — Configure chrony with NTP servers
+# =============================================================================
+
+- name: Configure chrony with NTP servers
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony.conf
+    mode: '0644'
+    backup: true
+  notify: Restart chronyd
+
+- name: Apply chrony configuration immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable NTP synchronization in systemd-timedated
+  ansible.builtin.command: timedatectl set-ntp true
+  changed_when: false
+
+- name: Wait for chrony to synchronize (max 60 seconds)
+  ansible.builtin.command: chronyc waitsync 60 0.01
+  register: chrony_sync
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+
+- name: Display chrony synchronization status
+  ansible.builtin.debug:
+    msg: "Chrony sync status: {{ 'SYNCHRONIZED' if chrony_sync.rc == 0 else 'NOT SYNCHRONIZED (may need more time)' }}"
+
+- name: Show chrony sources
+  ansible.builtin.command: chronyc sources -v
+  register: chrony_sources
+  changed_when: false
+  failed_when: false
+
+- name: Display chrony sources
+  ansible.builtin.debug:
+    msg: "{{ chrony_sources.stdout_lines }}"
