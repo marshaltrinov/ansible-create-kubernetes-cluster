@@ -77,10 +77,10 @@
     msg: "{{ containerd_versions.stdout_lines }}"
   when: ansible_facts.os_family == "RedHat"
 
-- name: Install containerd.io (use latest available version)
+- name: Install containerd.io (prefer 1.7.x series for Kubernetes 1.33 compatibility)
   ansible.builtin.dnf:
-    name: "{{ containerd_package }}"
-    state: latest
+    name: "{{ containerd_package }}-1.7.*"
+    state: present
   when: ansible_facts.os_family == "RedHat"
 
 - name: Verify containerd version installed
