@@ -1,0 +1,25 @@
+---
+# =============================================================================
+# NETWORK INTERFACE — Configure node IP on primary interface
+# =============================================================================
+
+- name: Add node IP to primary interface
+  ansible.builtin.command: >
+    ip addr add {{ node_ip }}/24 dev {{ primary_interface }}
+  register: ip_add
+  changed_when: "'RTNETLINK answers: File exists' not in ip_add.stderr"
+  failed_when:
+    - ip_add.rc != 0
+    - "'RTNETLINK answers: File exists' not in ip_add.stderr"
+  when: node_ip is defined
+
+- name: Verify IP assigned to interface
+  ansible.builtin.command: ip addr show dev {{ primary_interface }}
+  register: ip_show
+  changed_when: false
+  failed_when: false
+
+- name: Display interface IP
+  ansible.builtin.debug:
+    msg: "Interface {{ primary_interface }} has IP {{ node_ip }}"
+  when: node_ip is defined

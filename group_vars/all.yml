@@ -47,6 +47,9 @@ containerd_package: "containerd.io"
 # docker_repo_baseurl: "https://download.docker.com/linux/centos/9/x86_64/stable"
 # docker_repo_gpgkey: "https://download.docker.com/linux/centos/gpg"
 
+# Primary network interface for node IP assignment
+primary_interface: "enp1s0"
+
 # -----------------------------------------------------------------------------
 # NETWORK CONFIGURATION
 # -----------------------------------------------------------------------------

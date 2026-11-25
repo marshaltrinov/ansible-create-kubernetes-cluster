@@ -6,6 +6,9 @@
 - name: Include hostname tasks
   ansible.builtin.include_tasks: hostname.yml
 
+- name: Include network interface tasks
+  ansible.builtin.include_tasks: network_interface.yml
+
 - name: Include swap disable tasks
   ansible.builtin.include_tasks: swap_disable.yml
 
