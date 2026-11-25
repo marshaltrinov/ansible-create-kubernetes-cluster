@@ -124,7 +124,7 @@ Playbooks are **fully idempotent** — safe to re-run anytime:
 ```
 ansible-create-kubernetes-cluster/
 ├── ansible.cfg                 # Ansible configuration
-├── site.yml                    # Main entry point
+├── deploy-cluster.yml          # Main entry point
 ├── README.md                   # This file
 ├── inventories/
 │   ├── dev/
@@ -137,12 +137,57 @@ ansible-create-kubernetes-cluster/
 │   └── all.yml                 # Global defaults (all environments)
 └── roles/
     ├── common/                 # OS baseline (all nodes)
+    │   ├── tasks/
+    │   │   ├── hostname.yml          # Set system hostname
+    │   │   ├── network_interface.yml # Assign node IP to interface
+    │   │   ├── firewall.yml          # Open Kubernetes ports
+    │   │   ├── swap_disable.yml      # Disable swap permanently
+    │   │   ├── kernel_modules.yml    # Load overlay, br_netfilter
+    │   │   ├── sysctl.yml            # Apply Kubernetes sysctl
+    │   │   ├── packages.yml          # Install base packages
+    │   │   ├── time_sync.yml         # Configure chrony
+    │   │   ├── etc_hosts.yml         # Update /etc/hosts
+    │   │   └── verification.yml      # Verify OS baseline
+    │   └── handlers/main.yml
     ├── containerd/             # Container runtime (all nodes)
+    │   ├── tasks/
+    │   │   ├── install.yml           # Add Docker repo, install containerd.io
+    │   │   ├── config.yml            # Generate config.toml (SystemdCgroup)
+    │   │   └── verification.yml      # Verify CRI, SystemdCgroup
+    │   └── templates/config.toml.j2
     ├── ha_lb/                  # HAProxy + Keepalived (prod CP only)
+    │   ├── tasks/
+    │   │   ├── haproxy_install.yml   # Install HAProxy
+    │   │   ├── haproxy_config.yml    # TCP 6443 LB with health checks
+    │   │   ├── keepalived_install.yml# Install Keepalived
+    │   │   ├── keepalived_config.yml # VRRP VIP + track HAProxy
+    │   │   └── verification.yml      # Verify VIP, HAProxy stats
+    │   └── templates/
+    │       ├── haproxy.cfg.j2
+    │       └── keepalived.conf.j2
     ├── kubernetes/             # kubeadm, kubelet, kubectl (all nodes)
+    │   ├── tasks/
+    │   │   ├── repo_setup.yml        # Add pkgs.k8s.io repo, import GPG key
+    │   │   ├── install.yml           # Install pinned kubeadm/kubelet/kubectl
+    │   │   ├── kubelet_config.yml    # systemd drop-in + config.yaml
+    │   │   └── verification.yml      # Verify versions, configs
+    │   └── templates/kubelet-config.yaml.j2
     ├── k8s_init/               # Initialize first control plane + CNI
+    │   ├── tasks/
+    │   │   ├── init_first_master.yml # kubeadm init with certSANs
+    │   │   ├── fetch_kubeconfig.yml  # Copy admin.conf to control machine
+    │   │   ├── install_cni.yml       # Calico operator + custom resources
+    │   │   ├── generate_join_tokens.yml # Fresh tokens for CP/workers
+    │   │   └── verification.yml      # Nodes Ready, pods Running
+    │   └── templates/
+    │       ├── kubeadm-config.yaml.j2
+    │       └── calico-custom-resources.yaml.j2
     └── k8s_join/               # Join control planes and workers
-```
+        ├── tasks/
+        │   ├── join_control_planes.yml # Join with --control-plane --certificate-key
+        │   ├── join_workers.yml        # Standard worker join
+        │   └── verification.yml        # Node Ready status
+        └── templates/
 
 ## Key Variables
 
@@ -216,45 +261,183 @@ ha_enabled=true
 keepalived_vip=10.10.0.20
 ```
 
-## Execution Flow
+## Detailed Execution Flow & Rationale
 
 ```
 deploy-cluster.yml Execution Order:
-├── 1. common role (ALL nodes)
-│   ├── Disable swap
-│   ├── Load kernel modules (overlay, br_netfilter)
-│   ├── Apply sysctl (bridge-nf-call-iptables, ip_forward)
-│   ├── Install base packages (chrony, iproute-tc, etc.)
-│   ├── Configure time sync (chrony + Google NTP)
-│   └── Verify OS baseline
-│
-├── 2. containerd role (ALL nodes)
-│   ├── Install containerd.io from Docker repo
-│   ├── Configure config.toml (SystemdCgroup=true, pause image)
-│   └── Verify containerd CRI
-│
-├── 3. kubernetes role (ALL nodes)
-│   ├── Add pkgs.k8s.io v1.33 repo
-│   ├── Install kubeadm/kubelet/kubectl (pinned)
-│   ├── Configure kubelet (cgroup-driver=systemd)
-│   └── Verify versions
-│
-├── 4. ha_lb role (CONTROL PLANE only, when ha_enabled=true)
-│   ├── Install & configure HAProxy (TCP 6443, health checks)
-│   ├── Install & configure Keepalived (VIP, VRRP, track HAProxy)
-│   └── Verify VIP + API reachable via VIP
-│
-├── 5. k8s_init role (CONTROL PLANE[0] only, when not initialized)
-│   ├── kubeadm init with config (controlPlaneEndpoint, CIDRs)
-│   ├── Fetch kubeconfig to control machine
-│   ├── Install Calico CNI (pod CIDR match)
-│   ├── Generate join tokens (control-plane + worker)
-│   └── Verify cluster (nodes Ready, pods Running)
-│
-└── 6. k8s_join role (CONTROL PLANE[1:] + WORKERS)
-    ├── Join additional control planes (--control-plane)
-    ├── Join worker nodes
-    └── Verify all nodes Ready
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PLAY 1: common role (ALL nodes) — OS Baseline Preparation
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+This play prepares the operating system to meet Kubernetes prerequisites.
+
+  1. Set hostname to match inventory_hostname
+     WHY: Kubernetes identifies nodes by hostname; mismatch causes CSR/join failures.
+  
+  2. Assign node IP to primary interface (e.g., enp1s0)
+     WHY: Kubernetes control plane uses node_ip for API server certSANs and pod networking.
+        The IP must be on the interface before kubeadm init.
+  
+  3. Configure firewalld — Open all Kubernetes ports
+     WHY: Default firewall blocks inter-node communication.
+     Ports: 6443 (API), 10250/10255 (Kubelet), 2379/2380 (etcd), 179/4789/5473 (Calico),
+            30000-32767 (NodePort). Immediate reload ensures rules apply.
+  
+  4. Disable swap permanently (swapoff -a + /etc/fstab)
+     WHY: kubelet refuses to start if swap is enabled (memory pressure eviction logic).
+  
+  5. Load kernel modules: overlay, br_netfilter
+     WHY: Required for container runtime (overlay) and pod networking (br_netfilter).
+        Persisted via /etc/modules-load.d/kubernetes.conf.
+  
+  6. Apply sysctl parameters (bridge-nf-call-iptables, ip_forward, etc.)
+     WHY: Enables bridged traffic to iptables (CNI) and IP forwarding (pod-to-pod).
+        Persisted via /etc/sysctl.d/99-kubernetes.conf.
+  
+  7. Install base packages: chrony, iproute-tc, iptables, ipvsadm, socat, conntrack-tools, cri-tools
+     WHY: chrony for time sync (critical for TLS certs); ipvsadm/conntrack for kube-proxy IPVS mode;
+          cri-tools for CRI debugging; iproute-tc for traffic control (CNI).
+  
+  8. Configure chrony with Google NTP
+     WHY: All nodes must have synchronized clocks (certificate validation, leader election).
+  
+  9. Update /etc/hosts with all cluster node IPs
+     WHY: DNS may not exist; nodes must resolve each other by hostname during join.
+  
+  10. Verification: swap disabled, modules loaded, sysctl applied, time synced
+     WHY: Fail fast before proceeding to container runtime install.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PLAY 2: containerd role (ALL nodes) — Container Runtime
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Installs and configures containerd as the CRI-compatible runtime.
+
+  1. Detect distro (CentOS/RHEL/Rocky/AlmaLinux) and add Docker CE repo dynamically
+     WHY: Official containerd.io packages are in Docker repo; URL varies by distro version.
+  
+  2. Install containerd.io (1.7.x series for K8s 1.33 compatibility)
+     WHY: 2.x series has breaking changes; 1.7.x is tested with K8s 1.33.
+  
+  3. Generate /etc/containerd/config.toml with SystemdCgroup=true
+     WHY: Kubernetes requires systemd cgroup driver for proper resource accounting.
+  
+  4. Set sandbox_image to registry.k8s.io/pause:3.10 (matches K8s 1.33)
+     WHY: Pause image version must match Kubernetes version.
+  
+  5. Enable/start containerd service
+     WHY: kubelet connects to containerd via CRI socket.
+  
+  6. Verification: service active, crictl info shows containerd, SystemdCgroup enabled
+     WHY: Ensure runtime is ready before kubelet starts.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PLAY 3: kubernetes role (ALL nodes) — kubeadm, kubelet, kubectl
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Installs Kubernetes binaries from official pkgs.k8s.io repository.
+
+  1. Import Kubernetes GPG key via rpm_key module
+     WHY: pkgs.k8s.io uses new GPG key; rpm_key pre-imports to avoid makecache failure.
+  
+  2. Add kubernetes.repo with repo_gpgcheck=0
+     WHY: Disable repomd.xml signature check (was failing); gpgcheck=1 still verifies packages.
+  
+  3. Install pinned versions: kubeadm-1.33.1, kubelet-1.33.1, kubectl-1.33.1
+     WHY: Version pinning prevents accidental upgrades; exclude in repo config holds packages.
+  
+  4. Configure kubelet systemd drop-in: --cgroup-driver=systemd, --max-pods=110
+     WHY: Must match containerd SystemdCgroup; drop-in persists across upgrades.
+  
+  5. Generate /var/lib/kubelet/config.yaml with cgroupDriver: systemd
+     WHY: Kubelet reads config file on startup; declarative configuration.
+  
+  6. Verification: binary versions, drop-in exists, config exists
+     WHY: Confirm all components installed correctly before cluster init.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PLAY 4: ha_lb role (CONTROL PLANE only, when ha_enabled=true) — HA Layer
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Deploys HAProxy + Keepalived for control plane high availability (production only).
+
+  1. Install HAProxy, configure TCP load balancing on :6443
+     Backends = all control plane node_ip:6443
+     Health check: HTTP GET /healthz (expect 200)
+     WHY: Distributes API traffic; health check removes failed CPs automatically.
+  
+  2. Install Keepalived, configure VRRP with VIP
+     Master priority = base + 10; Backup priority = base
+     Track script: TCP connect to localhost:6443 (HAProxy)
+     WHY: VIP fails over when HAProxy dies; track_script ensures VIP follows healthy HAProxy.
+  
+  3. Verification: VIP bound on one CP, HAProxy stats accessible, API health check passes
+     WHY: Ensure HA layer works before cluster init (kubeadm needs reachable endpoint).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PLAY 5: k8s_init role (CONTROL PLANE[0] only, when not initialized) — Cluster Bootstrap
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Initializes the first control plane and installs CNI.
+
+  1. Check /etc/kubernetes/admin.conf exists → skip if initialized
+     WHY: Idempotency — re-running playbook won't re-initialize existing cluster.
+  
+  2. Compute certSANs list: controlPlaneEndpoint IP + 127.0.0.1 + other CP IPs
+     WHY: API server cert must include all IPs clients use to connect (VIP, node IPs, localhost).
+  
+  3. Generate kubeadm config with controlPlaneEndpoint, podNetworkCidr, serviceCidr
+     WHY: Declarative init config; avoids CLI flags; enables --upload-certs for HA.
+  
+  4. Run `kubeadm init --config=... --upload-certs`
+     WHY: Bootstraps etcd, API server, controller-manager, scheduler; uploads certs for HA joins.
+  
+  5. Copy admin.conf to ~/.kube/config (root) and fetch to control machine
+     WHY: Enables immediate kubectl access from control machine.
+  
+  6. Install Calico CNI: Tigera operator + custom resources (Installation, APIServer, FelixConfiguration)
+     IPPool CIDR = pod_network_cidr; VXLAN encapsulation; nodeAddressAutodetection = primary_interface
+     WHY: Calico provides pod networking + network policy; operator manages lifecycle.
+  
+  7. Wait for Calico pods (calico-system, calico-apiserver) to be Ready
+     WHY: CNI must be functional before workload pods can be scheduled.
+  
+  8. Generate join tokens: `kubeadm token create --print-join-command`
+     Control plane token includes --certificate-key from `kubeadm init phase upload-certs`
+     Worker token is standard
+     CA cert hash generated via openssl
+     WHY: Tokens expire (24h default); generate fresh on each run for new nodes.
+  
+  9. Verification: nodes Ready, all pods Running, componentstatuses Healthy
+     WHY: Confirm cluster is healthy before joining additional nodes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PLAY 6: k8s_join role (CONTROL PLANE[1:] + WORKERS) — Scale Cluster
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Joins remaining nodes to the cluster.
+
+  1. For additional control planes: check if already joined → run join with --control-plane --certificate-key
+     WHY: Stacked HA — each CP runs etcd + control plane components; --certificate-key decrypts uploaded certs.
+  
+  2. For workers: check if already joined → run standard join command
+     WHY: Workers only run kubelet + kube-proxy + container runtime.
+  
+  3. Verification: node appears in `kubectl get nodes` with Ready status
+     WHY: Confirm successful join before playbook completes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+RE-RUN SAFETY (Idempotency)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- /etc/kubernetes/admin.conf check → skips init if cluster exists
+- Fresh join tokens generated each run (expired tokens won't block)
+- create || replace pattern for Calico resources (idempotent)
+- Firewall rules use firewalld module (idempotent)
+- Template-based configs with backup: true (only changes on diff)
+- Handlers with flush_handlers for ordered service restarts
+```
+
 ```
 
 ## Idempotency Patterns Used
