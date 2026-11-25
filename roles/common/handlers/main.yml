@@ -19,3 +19,7 @@
     name: chronyd
     state: restarted
   listen: Restart chronyd
+
+- name: Update hostname
+  ansible.builtin.command: hostnamectl set-hostname "{{ inventory_hostname }}"
+  listen: Update hostname
