@@ -10,45 +10,31 @@ Production-ready, idempotent Ansible project to deploy **Kubernetes v1.33** clus
 - **Load Balancing**: Direct connection to single control plane node IP (no VIP/HAProxy)
 
 ```mermaid
-graph TB
-    subgraph DEV ENVIRONMENT
-        DevClient["kubectl Client<br/>~/.kube/config-k8s-dev"]
-        DevVIP["VIP 10.20.0.20<br/>Keepalived VRRP v52"]
-        DevCNI["Calico CNI VXLAN<br/>Pod CIDR 10.245.0.0/16<br/>Service CIDR 10.97.0.0/12"]
-
-        subgraph Dev CP1 k8s-dev-cp01 10.20.0.21
-            DevHAP1["HAProxy :6443"]
-            DevKP1["Keepalived VRRP"]
-            DevAPI1["kube-apiserver :6443"]
-            DevETCD1["etcd"]
-        end
-
-        subgraph Dev CP2 k8s-dev-cp02 10.20.0.22
-            DevHAP2["HAProxy :6443"]
-            DevKP2["Keepalived VRRP"]
-            DevAPI2["kube-apiserver :6443"]
-            DevETCD2["etcd"]
-        end
-
-        subgraph Dev Workers
-            DevW1["kubelet<br/>kube-proxy<br/>containerd<br/>10.20.0.24+"]
-        end
+graph LR
+    DevClient["kubectl Client\n~/.kube/config-k8s-dev"]
+    DevCNI["Calico CNI VXLAN\nPod CIDR 10.244.0.0/16\nService CIDR 10.96.0.0/12"]
+    
+    subgraph DevCP["CP: k8s-dev-cp01\n10.10.0.11"]
+        DevAPI["kube-apiserver :6443"]
+        DevETCD["etcd"]
+        DevSCHED["kube-scheduler"]
+        DevCM["kube-controller-manager"]
+        DevKLET["kubelet"]
+        DevCR["containerd"]
     end
-
-    DevClient -->|"VIP 10.20.0.20:6443"| DevVIP
-    DevVIP --> DevHAP1
-    DevVIP -.-> DevHAP2
-
-    DevHAP1 -->|"health check /healthz"| DevAPI1
-    DevHAP2 -.->|"health check"| DevAPI2
-
-    DevKP1 -.->|"VRRP track_script<br/>TCP :6443"| DevHAP1
-    DevKP2 -.->|"VRRP track_script<br/>TCP :6443"| DevHAP2
-
-    DevVIP -.->|"Workers join via VIP"| DevW1
-    DevCNI -.->|"VXLAN"| DevW1
-    DevCNI -.->|"VXLAN"| DevAPI1
-    DevCNI -.->|"VXLAN"| DevAPI2
+    
+    subgraph DevWorkers["Workers (3x)"]
+        DevW1["k8s-dev-w01\n10.10.0.12\nkubelet, kube-proxy, containerd"]
+        DevW2["k8s-dev-w02\n10.10.0.13\nkubelet, kube-proxy, containerd"]
+        DevW3["k8s-dev-w03\n10.10.0.14\nkubelet, kube-proxy, containerd"]
+    end
+    
+    DevClient -->|Direct :6443| DevAPI
+    DevAPI -.->|join token| DevW1
+    DevAPI -.->|join token| DevW2
+    DevAPI -.->|join token| DevW3
+    DevCNI -.->|VXLAN| DevWorkers
+    DevCNI -.->|VXLAN| DevCP
 ```
 
 ### Production Environment (`inventories/prod`)
@@ -59,56 +45,56 @@ graph TB
 - **Worker Nodes (1+ nodes)**: Runs workloads (control plane taints remain active on masters)
 
 ```mermaid
-graph TB
-    subgraph PROD ENVIRONMENT
-        Client["kubectl Client<br/>~/.kube/config-k8s-prod"]
-        VIP["VIP 10.10.0.20<br/>Keepalived VRRP v51"]
-        CNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
-        
-        subgraph CP1 k8s-prod-cp01 10.10.0.21
-            HAP1["HAProxy :6443"]
-            KP1["Keepalived VRRP"]
-            API1["kube-apiserver :6443"]
-            ETCD1["etcd"]
-        end
-        
-        subgraph CP2 k8s-prod-cp02 10.10.0.22
-            HAP2["HAProxy :6443"]
-            KP2["Keepalived VRRP"]
-            API2["kube-apiserver :6443"]
-            ETCD2["etcd"]
-        end
-        
-        subgraph CP3 k8s-prod-cp03 10.10.0.23
-            HAP3["HAProxy :6443"]
-            KP3["Keepalived VRRP"]
-            API3["kube-apiserver :6443"]
-            ETCD3["etcd"]
-        end
-        
-        subgraph Worker Nodes
-            W1["kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.24+"]
-        end
+graph LR
+    Client["kubectl Client\n~/.kube/config-k8s-prod"]
+    VIP["VIP 10.10.0.20\nKeepalived VRRP v51"]
+    CNI["Calico CNI VXLAN\nPod CIDR 10.244.0.0/16\nService CIDR 10.96.0.0/12"]
+    
+    subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
+        HAP1["HAProxy :6443"]
+        KP1["Keepalived VRRP"]
+        API1["kube-apiserver :6443"]
+        ETCD1["etcd"]
     end
     
-    Client -->|"VIP 10.10.0.20:6443"| VIP
+    subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
+        HAP2["HAProxy :6443"]
+        KP2["Keepalived VRRP"]
+        API2["kube-apiserver :6443"]
+        ETCD2["etcd"]
+    end
+    
+    subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
+        HAP3["HAProxy :6443"]
+        KP3["Keepalived VRRP"]
+        API3["kube-apiserver :6443"]
+        ETCD3["etcd"]
+    end
+    
+    subgraph Workers["Worker Nodes (1+)"]
+        W1["k8s-prod-w01\n10.10.0.24\nkubelet, kube-proxy, containerd"]
+    end
+    
+    CNI["Calico CNI VXLAN\nPod CIDR 10.244.0.0/16\nService CIDR 10.96.0.0/12"]
+    
+    Client -->|VIP 10.10.0.20:6443| VIP
     VIP --> HAP1
     VIP -.-> HAP2
     VIP -.-> HAP3
     
-    HAP1 -->|"health check /healthz"| API1
-    HAP2 -.->|"health check"| API2
-    HAP3 -.->|"health check"| API3
+    HAP1 -->|health check /healthz| API1
+    HAP2 -.->|health check| API2
+    HAP3 -.->|health check| API3
     
-    KP1 -.->|"VRRP track_script<br/>TCP :6443"| HAP1
-    KP2 -.->|"VRRP track_script<br/>TCP :6443"| HAP2
-    KP3 -.->|"VRRP track_script<br/>TCP :6443"| HAP3
+    KP1 -.->|VRRP track_script\nTCP :6443| HAP1
+    KP2 -.->|VRRP track_script\nTCP :6443| HAP2
+    KP3 -.->|VRRP track_script\nTCP :6443| HAP3
     
-    VIP -.->|"Workers join via VIP"| W1
-    CNI -.->|"VXLAN"| W1
-    CNI -.->|"VXLAN"| API1
-    CNI -.->|"VXLAN"| API2
-    CNI -.->|"VXLAN"| API3
+    VIP -.->|Workers join via VIP| W1
+    CNI -.->|VXLAN| Workers
+    CNI -.->|VXLAN| CP1
+    CNI -.->|VXLAN| CP2
+    CNI -.->|VXLAN| CP3
 ```
 
 ## Prerequisites
@@ -283,6 +269,7 @@ ansible-create-kubernetes-cluster/
         │   ├── join_workers.yml        # Standard worker join
         │   └── verification.yml        # Node Ready status
         └── templates/
+```
 
 ## Key Variables
 
@@ -296,6 +283,7 @@ ansible-create-kubernetes-cluster/
 | `service_cidr` | `10.96.0.0/12` | Service CIDR |
 | `cni_plugin` | `calico` | CNI plugin (calico/cilium) |
 | `ha_enabled` | `false` | Enable HA (set true in prod) |
+| `primary_interface` | `enp1s0` | Network interface for node IP |
 
 ### Dev Override (`inventories/dev/group_vars/all.yml`)
 ```yaml
@@ -318,12 +306,12 @@ keepalived_interface: "eth0"
 ### Development (`inventories/dev/hosts.ini`)
 ```ini
 [control_plane]
-k8s-dev-cp01 ansible_host=192.168.122.101 node_ip=10.10.0.11
+k8s-dev-cp01 ansible_host=192.168.122.210 node_ip=10.10.0.11
 
 [workers]
-k8s-dev-w01 ansible_host=192.168.122.111 node_ip=10.10.0.12
-k8s-dev-w02 ansible_host=192.168.122.112 node_ip=10.10.0.13
-k8s-dev-w03 ansible_host=192.168.122.113 node_ip=10.10.0.14
+k8s-dev-w01 ansible_host=192.168.122.137 node_ip=10.10.0.12
+k8s-dev-w02 ansible_host=192.168.122.174 node_ip=10.10.0.13
+k8s-dev-w03 ansible_host=192.168.122.167 node_ip=10.10.0.14
 
 [k8s_cluster:children]
 control_plane
@@ -332,18 +320,24 @@ workers
 [k8s_cluster:vars]
 ansible_user=soa
 ansible_become=true
+ansible_become_method=sudo
+ansible_become_user=root
 ha_enabled=false
+cluster_name=k8s-dev
+pod_network_cidr=10.244.0.0/16
+service_cidr=10.96.0.0/12
+control_plane_endpoint="10.10.0.11:6443"
 ```
 
 ### Production (`inventories/prod/hosts.ini`)
 ```ini
 [control_plane]
-k8s-prod-cp01 ansible_host=192.168.122.201 node_ip=10.10.0.21 vip_ip=10.10.0.20
-k8s-prod-cp02 ansible_host=192.168.122.202 node_ip=10.10.0.22 vip_ip=10.10.0.20
-k8s-prod-cp03 ansible_host=192.168.122.203 node_ip=10.10.0.23 vip_ip=10.10.0.20
+k8s-prod-cp01 ansible_host=192.168.122.210 node_ip=10.10.0.21 vip_ip=10.10.0.20
+k8s-prod-cp02 ansible_host=192.168.122.137 node_ip=10.10.0.22 vip_ip=10.10.0.20
+k8s-prod-cp03 ansible_host=192.168.122.174 node_ip=10.10.0.23 vip_ip=10.10.0.20
 
 [workers]
-k8s-prod-w01 ansible_host=192.168.122.211 node_ip=10.10.0.24
+k8s-prod-w01 ansible_host=192.168.122.167 node_ip=10.10.0.24
 
 [k8s_cluster:children]
 control_plane
@@ -352,11 +346,19 @@ workers
 [k8s_cluster:vars]
 ansible_user=soa
 ansible_become=true
+ansible_become_method=sudo
+ansible_become_user=root
 ha_enabled=true
+cluster_name=k8s-prod
+pod_network_cidr=10.244.0.0/16
+service_cidr=10.96.0.0/12
+control_plane_endpoint="10.10.0.20:6443"
 keepalived_vip=10.10.0.20
+keepalived_interface=eth0
+keepalived_virtual_router_id=51
 ```
 
-## Detailed Execution Flow & Rationale
+## Execution Flow
 
 ```
 deploy-cluster.yml Execution Order:
@@ -426,10 +428,10 @@ Installs and configures containerd as the CRI-compatible runtime.
   6. Verification: service active, crictl info shows containerd, SystemdCgroup enabled
      WHY: Ensure runtime is ready before kubelet starts.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 PLAY 3: kubernetes role (ALL nodes) — kubeadm, kubelet, kubectl
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Installs Kubernetes binaries from official pkgs.k8s.io repository.
 
   1. Import Kubernetes GPG key via rpm_key module
@@ -444,10 +446,10 @@ Installs Kubernetes binaries from official pkgs.k8s.io repository.
   4. Configure kubelet systemd drop-in: --cgroup-driver=systemd, --max-pods=110
      WHY: Must match containerd SystemdCgroup; drop-in persists across upgrades.
   
-  5. Generate /var/lib/kubelet/config.yaml with cgroupDriver: systemd
+  4. Generate /var/lib/kubelet/config.yaml with cgroupDriver: systemd
      WHY: Kubelet reads config file on startup; declarative configuration.
   
-  6. Verification: binary versions, drop-in exists, config exists
+  5. Verification: binary versions, drop-in exists, config exists
      WHY: Confirm all components installed correctly before cluster init.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -509,7 +511,7 @@ Initializes the first control plane and installs CNI.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 PLAY 6: k8s_join role (CONTROL PLANE[1:] + WORKERS) — Scale Cluster
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Joins remaining nodes to the cluster.
 
   1. For additional control planes: check if already joined → run join with --control-plane --certificate-key
@@ -521,7 +523,7 @@ Joins remaining nodes to the cluster.
   3. Verification: node appears in `kubectl get nodes` with Ready status
      WHY: Confirm successful join before playbook completes.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 RE-RUN SAFETY (Idempotency)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -531,8 +533,6 @@ RE-RUN SAFETY (Idempotency)
 - Firewall rules use firewalld module (idempotent)
 - Template-based configs with backup: true (only changes on diff)
 - Handlers with flush_handlers for ordered service restarts
-```
-
 ```
 
 ## Idempotency Patterns Used
