@@ -13,7 +13,7 @@
 
 - name: Join worker node
   ansible.builtin.command: >
-    {{ join_command_worker }}
+    {{ hostvars[groups['control_plane'][0]]['join_command_worker'] }}
     --cri-socket={{ containerd_cri_socket }}
   register: kubeadm_join_worker
   when: node_check.rc != 0
