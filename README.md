@@ -9,12 +9,108 @@ Production-ready, idempotent Ansible project to deploy **Kubernetes v1.33** clus
 - **Worker Nodes (3 nodes)**: Runs workloads only
 - **Load Balancing**: Direct connection to single control plane node IP (no VIP/HAProxy)
 
+```mermaid
+graph TB
+    subgraph Dev["DEV ENVIRONMENT"]
+        Client[("kubectl Client\n~/.kube/config-k8s-dev")]
+        
+        subgraph CP["Control Plane: k8s-dev-cp01\n10.10.0.11"]
+            API[kube-apiserver :6443]
+            ETCD[etcd]
+            SCHED[kube-scheduler]
+            CM[kube-controller-manager]
+            KLET_CP[kubelet]
+            CR_CP[containerd]
+        end
+        
+        subgraph Workers["Worker Nodes (3x)"]
+            direction TB
+            W1[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.12]
+            W2[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.13]
+            W3[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.14]
+        end
+        
+        CNI[Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16]
+    end
+    
+    Client -->|Direct :6443| API
+    API -.->|join token| W1
+    API -.->|join token| W2
+    API -.->|join token| W3
+    CNI -.->|VXLAN overlay| Workers
+    CNI -.->|VXLAN overlay| CP
+```
+
 ### Production Environment (`inventories/prod`)
 - **Control Plane + etcd + HAProxy + Keepalived (3 nodes)**: Stacked HA topology
   - Each node runs: Kubernetes Control Plane (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`) + stacked `etcd`
   - **HAProxy**: Load balances TCP traffic on port 6443 across all 3 API servers
   - **Keepalived**: Manages Virtual IP (VIP) for `controlPlaneEndpoint` — no single point of failure
 - **Worker Nodes (1+ nodes)**: Runs workloads (control plane taints remain active on masters)
+
+```mermaid
+graph TB
+    subgraph Prod["PROD ENVIRONMENT"]
+        Client[("kubectl Client\n~/.kube/config-k8s-prod")]
+        
+        VIP[("VIP: 10.10.0.20\nKeepalived VRRP v51")]
+        
+        subgraph HA["HA Layer (on each CP)"]
+            HAP1[HAProxy :6443]
+            HAP2[HAProxy :6443]
+            HAP3[HAProxy :6443]
+            KP1[Keepalived VRRP]
+            KP2[Keepalived VRRP]
+            KP3[Keepalived VRRP]
+        end
+        
+        subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
+            API1[kube-apiserver :6443]
+            ETCD1[etcd]
+            SCHED1[kube-scheduler]
+            CM1[kube-controller-manager]
+        end
+        
+        subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
+            API2[kube-apiserver :6443]
+            ETCD2[etcd]
+            SCHED2[kube-scheduler]
+            CM2[kube-controller-manager]
+        end
+        
+        subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
+            API3[kube-apiserver :6443]
+            ETCD3[etcd]
+            SCHED3[kube-scheduler]
+            CM3[kube-controller-manager]
+        end
+        
+        subgraph Workers["Worker Nodes (1+)"]
+            W1[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.24+]
+        end
+        
+        CNI[Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16<br/>Service CIDR: 10.96.0.0/12]
+    end
+    
+    Client -->|VIP 10.10.0.20:6443| VIP
+    VIP -->|Active CP| HAP1
+    VIP -.->|Standby| HAP2
+    VIP -.->|Standby| HAP3
+    
+    HAP1 -->|health check /healthz| API1
+    HAP2 -.->|health check| API2
+    HAP3 -.->|health check| API3
+    
+    KP1 -.->|VRRP track_script| HAP1
+    KP2 -.->|VRRP track_script| HAP2
+    KP3 -.->|VRRP track_script| HAP3
+    
+    VIP -.->|Workers join via VIP| W1
+    CNI -.->|VXLAN| Workers
+    CNI -.->|VXLAN| CP1
+    CNI -.->|VXLAN| CP2
+    CNI -.->|VXLAN| CP3
+```
 
 ## Prerequisites
 
