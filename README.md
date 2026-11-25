@@ -47,9 +47,9 @@ graph TB
 ```mermaid
 graph TB
     subgraph PROD ENVIRONMENT
-        Client[("kubectl Client<br/>~/.kube/config-k8s-prod")]
-        VIP[("VIP: 10.10.0.20<br/>Keepalived VRRP v51")]
-        CNI["Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16<br/>Service CIDR: 10.96.0.0/12"]
+        Client["kubectl Client<br/>~/.kube/config-k8s-prod"]
+        VIP["VIP 10.10.0.20<br/>Keepalived VRRP v51"]
+        CNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
         
         subgraph CP1 k8s-prod-cp01 10.10.0.21
             HAP1["HAProxy :6443"]
