@@ -12,6 +12,14 @@
   ansible.builtin.set_fact:
     k8s_initialized: "{{ k8s_admin_conf.stat.exists }}"
 
+- name: Compute certSANs list for kubeadm config
+  ansible.builtin.set_fact:
+    kubeadm_cert_sans:
+      - "{{ control_plane_endpoint.split(':')[0] }}"
+      - "127.0.0.1"
+      - "{{ groups['control_plane'] | map('extract', hostvars, 'node_ip') | reject('equalto', hostvars[inventory_hostname].node_ip) | list }}"
+  when: not k8s_initialized
+
 - name: Generate kubeadm configuration
   ansible.builtin.template:
     src: kubeadm-config.yaml.j2
