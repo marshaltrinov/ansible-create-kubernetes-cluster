@@ -10,11 +10,12 @@ Production-ready, idempotent Ansible project to deploy **Kubernetes v1.33** clus
 - **Load Balancing**: Direct connection to single control plane node IP (no VIP/HAProxy)
 
 ```mermaid
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
 graph LR
-    DevClient["kubectl Client\n~/.kube/config-k8s-dev"]
-    DevCNI["Calico CNI VXLAN\nPod CIDR 10.244.0.0/16\nService CIDR 10.96.0.0/12"]
+    DevClient["kubectl Client<br/>~/.kube/config-k8s-dev"]
+    DevCNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
     
-    subgraph DevCP["CP: k8s-dev-cp01\n10.10.0.11"]
+    subgraph Dev CP k8s-dev-cp01 10.10.0.11
         DevAPI["kube-apiserver :6443"]
         DevETCD["etcd"]
         DevSCHED["kube-scheduler"]
@@ -23,18 +24,21 @@ graph LR
         DevCR["containerd"]
     end
     
-    subgraph DevWorkers["Workers (3x)"]
-        DevW1["k8s-dev-w01\n10.10.0.12\nkubelet, kube-proxy, containerd"]
-        DevW2["k8s-dev-w02\n10.10.0.13\nkubelet, kube-proxy, containerd"]
-        DevW3["k8s-dev-w03\n10.10.0.14\nkubelet, kube-proxy, containerd"]
+    subgraph Dev Workers 3x
+        DevW1["k8s-dev-w01<br/>10.10.0.12<br/>kubelet, kube-proxy, containerd"]
+        DevW2["k8s-dev-w02<br/>10.10.0.13<br/>kubelet, kube-proxy, containerd"]
+        DevW3["k8s-dev-w03<br/>10.10.0.14<br/>kubelet, kube-proxy, containerd"]
     end
     
-    DevClient -->|Direct :6443| DevAPI
-    DevAPI -.->|join token| DevW1
-    DevAPI -.->|join token| DevW2
-    DevAPI -.->|join token| DevW3
-    DevCNI -.->|VXLAN| DevWorkers
-    DevCNI -.->|VXLAN| DevCP
+    DevClient -->|"Direct :6443"| DevAPI
+    DevAPI -.->|"join token"| DevW1
+    DevAPI -.->|"join token"| DevW2
+    DevAPI -.->|"join token"| DevW3
+    DevCNI -.->|"VXLAN"| DevW1
+    DevCNI -.->|"VXLAN"| DevW2
+    DevCNI -.->|"VXLAN"| DevW3
+    DevCNI -.->|"VXLAN"| DevAPI
+    DevCNI -.->|"VXLAN"| DevETCD
 ```
 
 ### Production Environment (`inventories/prod`)
