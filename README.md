@@ -11,30 +11,44 @@ Production-ready, idempotent Ansible project to deploy **Kubernetes v1.33** clus
 
 ```mermaid
 graph TB
-    Client[("kubectl Client\n~/.kube/config-k8s-dev")]
-    CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16]
-    
-    subgraph CP["Control Plane: k8s-dev-cp01\n10.10.0.11"]
-        API[kube-apiserver :6443]
-        ETCD[etcd]
-        SCHED[kube-scheduler]
-        CM[kube-controller-manager]
-        KLET_CP[kubelet]
-        CR_CP[containerd]
+    subgraph DEV ENVIRONMENT
+        DevClient["kubectl Client<br/>~/.kube/config-k8s-dev"]
+        DevVIP["VIP 10.20.0.20<br/>Keepalived VRRP v52"]
+        DevCNI["Calico CNI VXLAN<br/>Pod CIDR 10.245.0.0/16<br/>Service CIDR 10.97.0.0/12"]
+
+        subgraph Dev CP1 k8s-dev-cp01 10.20.0.21
+            DevHAP1["HAProxy :6443"]
+            DevKP1["Keepalived VRRP"]
+            DevAPI1["kube-apiserver :6443"]
+            DevETCD1["etcd"]
+        end
+
+        subgraph Dev CP2 k8s-dev-cp02 10.20.0.22
+            DevHAP2["HAProxy :6443"]
+            DevKP2["Keepalived VRRP"]
+            DevAPI2["kube-apiserver :6443"]
+            DevETCD2["etcd"]
+        end
+
+        subgraph Dev Workers
+            DevW1["kubelet<br/>kube-proxy<br/>containerd<br/>10.20.0.24+"]
+        end
     end
-    
-    subgraph Workers["Worker Nodes (3x)"]
-        W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.12]
-        W2[kubelet\nkube-proxy\ncontainerd\n10.10.0.13]
-        W3[kubelet\nkube-proxy\ncontainerd\n10.10.0.14]
-    end
-    
-    Client -->|Direct :6443| API
-    API -.->|join token| W1
-    API -.->|join token| W2
-    API -.->|join token| W3
-    CNI -.->|VXLAN overlay| Workers
-    CNI -.->|VXLAN overlay| CP
+
+    DevClient -->|"VIP 10.20.0.20:6443"| DevVIP
+    DevVIP --> DevHAP1
+    DevVIP -.-> DevHAP2
+
+    DevHAP1 -->|"health check /healthz"| DevAPI1
+    DevHAP2 -.->|"health check"| DevAPI2
+
+    DevKP1 -.->|"VRRP track_script<br/>TCP :6443"| DevHAP1
+    DevKP2 -.->|"VRRP track_script<br/>TCP :6443"| DevHAP2
+
+    DevVIP -.->|"Workers join via VIP"| DevW1
+    DevCNI -.->|"VXLAN"| DevW1
+    DevCNI -.->|"VXLAN"| DevAPI1
+    DevCNI -.->|"VXLAN"| DevAPI2
 ```
 
 ### Production Environment (`inventories/prod`)
