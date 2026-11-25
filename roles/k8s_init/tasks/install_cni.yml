@@ -35,6 +35,22 @@
   failed_when: false
   when: cni_plugin == "calico"
 
+- name: Wait for Calico pods to be created
+  ansible.builtin.shell: >
+    for i in {1..30}; do
+      if kubectl get pods -n calico-system --kubeconfig=/etc/kubernetes/admin.conf 2>/dev/null | grep -q "calico"; then
+        echo "Calico pods found"
+        exit 0
+      fi
+      sleep 5
+    done
+    echo "Timed out waiting for Calico pods"
+    exit 1
+  register: calico_pods_created
+  changed_when: true
+  failed_when: false
+  when: cni_plugin == "calico"
+
 - name: Wait for Calico pods to be ready
   ansible.builtin.command: >
     kubectl wait --for=condition=Ready pods --all -n calico-system --timeout=300s --kubeconfig=/etc/kubernetes/admin.conf
