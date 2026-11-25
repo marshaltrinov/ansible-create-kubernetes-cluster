@@ -24,7 +24,6 @@ graph TB
         end
         
         subgraph Workers["Worker Nodes (3x)"]
-            direction TB
             W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.12]
             W2[kubelet\nkube-proxy\ncontainerd\n10.10.0.13]
             W3[kubelet\nkube-proxy\ncontainerd\n10.10.0.14]
@@ -52,8 +51,8 @@ graph TB
 graph TB
     subgraph Prod["PROD ENVIRONMENT"]
         Client[("kubectl Client\n~/.kube/config-k8s-prod")]
-        
         VIP[("VIP: 10.10.0.20\nKeepalived VRRP v51")]
+        CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
         
         subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
             HAP1[HAProxy :6443]
@@ -79,14 +78,12 @@ graph TB
         subgraph Workers["Worker Nodes (1+)"]
             W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.24+]
         end
-        
-        CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
     end
     
     Client -->|VIP 10.10.0.20:6443| VIP
-    VIP -->|Active CP| HAP1
-    VIP -.->|Standby| HAP2
-    VIP -.->|Standby| HAP3
+    VIP --> HAP1
+    VIP -.-> HAP2
+    VIP -.-> HAP3
     
     HAP1 -->|health check /healthz| API1
     HAP2 -.->|health check| API2
