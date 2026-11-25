@@ -46,33 +46,33 @@ graph TB
 
 ```mermaid
 graph TB
-    subgraph Prod["PROD ENVIRONMENT"]
+    subgraph PROD ENVIRONMENT
         Client[("kubectl Client<br/>~/.kube/config-k8s-prod")]
         VIP[("VIP: 10.10.0.20<br/>Keepalived VRRP v51")]
         CNI["Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16<br/>Service CIDR: 10.96.0.0/12"]
         
-        subgraph CP1["CP1: k8s-prod-cp01<br/>10.10.0.21"]
+        subgraph CP1 k8s-prod-cp01 10.10.0.21
             HAP1["HAProxy :6443"]
             KP1["Keepalived VRRP"]
             API1["kube-apiserver :6443"]
             ETCD1["etcd"]
         end
         
-        subgraph CP2["CP2: k8s-prod-cp02<br/>10.10.0.22"]
+        subgraph CP2 k8s-prod-cp02 10.10.0.22
             HAP2["HAProxy :6443"]
             KP2["Keepalived VRRP"]
             API2["kube-apiserver :6443"]
             ETCD2["etcd"]
         end
         
-        subgraph CP3["CP3: k8s-prod-cp03<br/>10.10.0.23"]
+        subgraph CP3 k8s-prod-cp03 10.10.0.23
             HAP3["HAProxy :6443"]
             KP3["Keepalived VRRP"]
             API3["kube-apiserver :6443"]
             ETCD3["etcd"]
         end
         
-        subgraph Workers["Worker Nodes (1+)"]
+        subgraph Worker Nodes
             W1["kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.24+"]
         end
     end
@@ -91,10 +91,10 @@ graph TB
     KP3 -.->|"VRRP track_script<br/>TCP :6443"| HAP3
     
     VIP -.->|"Workers join via VIP"| W1
-    CNI -.->|"VXLAN"| Workers
-    CNI -.->|"VXLAN"| CP1
-    CNI -.->|"VXLAN"| CP2
-    CNI -.->|"VXLAN"| CP3
+    CNI -.->|"VXLAN"| W1
+    CNI -.->|"VXLAN"| API1
+    CNI -.->|"VXLAN"| API2
+    CNI -.->|"VXLAN"| API3
 ```
 
 ## Prerequisites
