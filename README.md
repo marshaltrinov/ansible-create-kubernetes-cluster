@@ -15,7 +15,8 @@ graph LR
     DevClient["kubectl Client<br/>~/.kube/config-k8s-dev"]
     DevCNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
     
-    subgraph Dev CP k8s-dev-cp01 10.10.0.11
+    subgraph DevCP
+        DevCPInfo["CP Node: k8s-dev-cp01<br/>IP: 10.10.0.11"]
         DevAPI["kube-apiserver :6443"]
         DevETCD["etcd"]
         DevSCHED["kube-scheduler"]
@@ -24,7 +25,7 @@ graph LR
         DevCR["containerd"]
     end
     
-    subgraph Dev Workers 3x
+    subgraph DevWorkers
         DevW1["k8s-dev-w01<br/>10.10.0.12<br/>kubelet, kube-proxy, containerd"]
         DevW2["k8s-dev-w02<br/>10.10.0.13<br/>kubelet, kube-proxy, containerd"]
         DevW3["k8s-dev-w03<br/>10.10.0.14<br/>kubelet, kube-proxy, containerd"]
@@ -39,6 +40,14 @@ graph LR
     DevCNI -.->|"VXLAN"| DevW3
     DevCNI -.->|"VXLAN"| DevAPI
     DevCNI -.->|"VXLAN"| DevETCD
+
+    classDef net fill:#e8f1ff,stroke:#2b6cb0,stroke-width:2px,color:#1a365d
+    classDef cp fill:#edf7ed,stroke:#2f855a,stroke-width:2px,color:#1c4532
+    classDef wk fill:#fffaf0,stroke:#c05621,stroke-width:2px,color:#5c2b0c
+
+    class DevClient,DevCNI net
+    class DevCPInfo,DevAPI,DevETCD,DevSCHED,DevCM,DevKLET,DevCR cp
+    class DevW1,DevW2,DevW3 wk
 ```
 
 ### Production Environment (`inventories/prod`)
@@ -49,56 +58,66 @@ graph LR
 - **Worker Nodes (1+ nodes)**: Runs workloads (control plane taints remain active on masters)
 
 ```mermaid
+%%{init: {'flowchart': {'curve': 'linear'}}}%%
 graph LR
-    Client["kubectl Client\n~/.kube/config-k8s-prod"]
-    VIP["VIP 10.10.0.20\nKeepalived VRRP v51"]
-    CNI["Calico CNI VXLAN\nPod CIDR 10.244.0.0/16\nService CIDR 10.96.0.0/12"]
+    Client["kubectl Client<br/>~/.kube/config-k8s-prod"]
+    VIP["VIP 10.10.0.20<br/>Keepalived VRRP v51"]
+    CNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
     
-    subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
+    subgraph CP1
+        CP1Info["CP1: k8s-prod-cp01<br/>10.10.0.21"]
         HAP1["HAProxy :6443"]
         KP1["Keepalived VRRP"]
         API1["kube-apiserver :6443"]
         ETCD1["etcd"]
     end
     
-    subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
+    subgraph CP2
+        CP2Info["CP2: k8s-prod-cp02<br/>10.10.0.22"]
         HAP2["HAProxy :6443"]
         KP2["Keepalived VRRP"]
         API2["kube-apiserver :6443"]
         ETCD2["etcd"]
     end
     
-    subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
+    subgraph CP3
+        CP3Info["CP3: k8s-prod-cp03<br/>10.10.0.23"]
         HAP3["HAProxy :6443"]
         KP3["Keepalived VRRP"]
         API3["kube-apiserver :6443"]
         ETCD3["etcd"]
     end
     
-    subgraph Workers["Worker Nodes (1+)"]
-        W1["k8s-prod-w01\n10.10.0.24\nkubelet, kube-proxy, containerd"]
+    subgraph Workers
+        W1["k8s-prod-w01<br/>10.10.0.24<br/>kubelet, kube-proxy, containerd"]
     end
     
-    CNI["Calico CNI VXLAN\nPod CIDR 10.244.0.0/16\nService CIDR 10.96.0.0/12"]
-    
-    Client -->|VIP 10.10.0.20:6443| VIP
+    Client -->|"VIP 10.10.0.20:6443"| VIP
     VIP --> HAP1
     VIP -.-> HAP2
     VIP -.-> HAP3
     
-    HAP1 -->|health check /healthz| API1
-    HAP2 -.->|health check| API2
-    HAP3 -.->|health check| API3
+    HAP1 -->|"health check /healthz"| API1
+    HAP2 -.->|"health check"| API2
+    HAP3 -.->|"health check"| API3
     
-    KP1 -.->|VRRP track_script\nTCP :6443| HAP1
-    KP2 -.->|VRRP track_script\nTCP :6443| HAP2
-    KP3 -.->|VRRP track_script\nTCP :6443| HAP3
+    KP1 -.->|"VRRP track_script TCP :6443"| HAP1
+    KP2 -.->|"VRRP track_script TCP :6443"| HAP2
+    KP3 -.->|"VRRP track_script TCP :6443"| HAP3
     
-    VIP -.->|Workers join via VIP| W1
-    CNI -.->|VXLAN| Workers
-    CNI -.->|VXLAN| CP1
-    CNI -.->|VXLAN| CP2
-    CNI -.->|VXLAN| CP3
+    VIP -.->|"Workers join via VIP"| W1
+    CNI -.->|"VXLAN"| W1
+    CNI -.->|"VXLAN"| API1
+    CNI -.->|"VXLAN"| API2
+    CNI -.->|"VXLAN"| API3
+
+    classDef net fill:#e8f1ff,stroke:#2b6cb0,stroke-width:2px,color:#1a365d
+    classDef cp fill:#edf7ed,stroke:#2f855a,stroke-width:2px,color:#1c4532
+    classDef wk fill:#fffaf0,stroke:#c05621,stroke-width:2px,color:#5c2b0c
+
+    class Client,VIP,CNI net
+    class CP1Info,HAP1,KP1,API1,ETCD1,CP2Info,HAP2,KP2,API2,ETCD2,CP3Info,HAP3,KP3,API3,ETCD3 cp
+    class W1 wk
 ```
 
 ## Prerequisites
