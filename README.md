@@ -46,55 +46,55 @@ graph TB
 
 ```mermaid
 graph TB
-    Client[("kubectl Client\n~/.kube/config-k8s-prod")]
-    VIP[("VIP: 10.10.0.20\nKeepalived VRRP v51")]
-    CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
-    
-    subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
-        HAP1[HAProxy :6443]
-        KP1[Keepalived VRRP]
-        API1[kube-apiserver :6443]
-        ETCD1[etcd]
+    subgraph Prod["PROD ENVIRONMENT"]
+        Client[("kubectl Client<br/>~/.kube/config-k8s-prod")]
+        VIP[("VIP: 10.10.0.20<br/>Keepalived VRRP v51")]
+        CNI["Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16<br/>Service CIDR: 10.96.0.0/12"]
+        
+        subgraph CP1["CP1: k8s-prod-cp01<br/>10.10.0.21"]
+            HAP1["HAProxy :6443"]
+            KP1["Keepalived VRRP"]
+            API1["kube-apiserver :6443"]
+            ETCD1["etcd"]
+        end
+        
+        subgraph CP2["CP2: k8s-prod-cp02<br/>10.10.0.22"]
+            HAP2["HAProxy :6443"]
+            KP2["Keepalived VRRP"]
+            API2["kube-apiserver :6443"]
+            ETCD2["etcd"]
+        end
+        
+        subgraph CP3["CP3: k8s-prod-cp03<br/>10.10.0.23"]
+            HAP3["HAProxy :6443"]
+            KP3["Keepalived VRRP"]
+            API3["kube-apiserver :6443"]
+            ETCD3["etcd"]
+        end
+        
+        subgraph Workers["Worker Nodes (1+)"]
+            W1["kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.24+"]
+        end
     end
     
-    subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
-        HAP2[HAProxy :6443]
-        KP2[Keepalived VRRP]
-        API2[kube-apiserver :6443]
-        ETCD2[etcd]
-    end
-    
-    subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
-        HAP3[HAProxy :6443]
-        KP3[Keepalived VRRP]
-        API3[kube-apiserver :6443]
-        ETCD3[etcd]
-    end
-    
-    subgraph Workers["Worker Nodes (1+)"]
-        W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.24+]
-    end
-    
-    CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
-    
-    Client -->|VIP 10.10.0.20:6443| VIP
+    Client -->|"VIP 10.10.0.20:6443"| VIP
     VIP --> HAP1
     VIP -.-> HAP2
     VIP -.-> HAP3
     
-    HAP1 -->|health check /healthz| API1
-    HAP2 -.->|health check| API2
-    HAP3 -.->|health check| API3
+    HAP1 -->|"health check /healthz"| API1
+    HAP2 -.->|"health check"| API2
+    HAP3 -.->|"health check"| API3
     
-    KP1 -.->|VRRP track_script\nTCP :6443| HAP1
-    KP2 -.->|VRRP track_script\nTCP :6443| HAP2
-    KP3 -.->|VRRP track_script\nTCP :6443| HAP3
+    KP1 -.->|"VRRP track_script<br/>TCP :6443"| HAP1
+    KP2 -.->|"VRRP track_script<br/>TCP :6443"| HAP2
+    KP3 -.->|"VRRP track_script<br/>TCP :6443"| HAP3
     
-    VIP -.->|Workers join via VIP| W1
-    CNI -.->|VXLAN| Workers
-    CNI -.->|VXLAN| CP1
-    CNI -.->|VXLAN| CP2
-    CNI -.->|VXLAN| CP3
+    VIP -.->|"Workers join via VIP"| W1
+    CNI -.->|"VXLAN"| Workers
+    CNI -.->|"VXLAN"| CP1
+    CNI -.->|"VXLAN"| CP2
+    CNI -.->|"VXLAN"| CP3
 ```
 
 ## Prerequisites
