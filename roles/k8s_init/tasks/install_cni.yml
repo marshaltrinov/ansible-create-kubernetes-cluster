@@ -53,6 +53,15 @@
   ignore_errors: true
   when: cni_plugin == "calico"
 
+- name: Wait for Calico API server pods to be ready
+  ansible.builtin.command: >
+    kubectl wait --for=condition=Ready pods --all -n calico-apiserver --timeout=300s --kubeconfig=/etc/kubernetes/admin.conf
+  register: calico_apiserver_wait
+  changed_when: false
+  failed_when: false
+  ignore_errors: true
+  when: cni_plugin == "calico"
+
 - name: Display Calico installation status
   ansible.builtin.debug:
     msg: "Calico CNI installation completed"
