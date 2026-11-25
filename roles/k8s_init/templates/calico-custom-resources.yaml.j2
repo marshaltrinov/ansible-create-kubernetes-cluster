@@ -17,7 +17,7 @@ spec:
         natOutgoing: Enabled
         nodeSelector: all()
     nodeAddressAutodetectionV4:
-      interface: "eth.*"
+      interface: "{{ primary_interface }}"
     containerIPForwarding: Enabled
 ---
 apiVersion: operator.tigera.io/v1
