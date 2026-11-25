@@ -25,12 +25,12 @@ graph TB
         
         subgraph Workers["Worker Nodes (3x)"]
             direction TB
-            W1[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.12]
-            W2[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.13]
-            W3[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.14]
+            W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.12]
+            W2[kubelet\nkube-proxy\ncontainerd\n10.10.0.13]
+            W3[kubelet\nkube-proxy\ncontainerd\n10.10.0.14]
         end
         
-        CNI[Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16]
+        CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16]
     end
     
     Client -->|Direct :6443| API
@@ -55,41 +55,32 @@ graph TB
         
         VIP[("VIP: 10.10.0.20\nKeepalived VRRP v51")]
         
-        subgraph HA["HA Layer (on each CP)"]
-            HAP1[HAProxy :6443]
-            HAP2[HAProxy :6443]
-            HAP3[HAProxy :6443]
-            KP1[Keepalived VRRP]
-            KP2[Keepalived VRRP]
-            KP3[Keepalived VRRP]
-        end
-        
         subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
+            HAP1[HAProxy :6443]
+            KP1[Keepalived VRRP]
             API1[kube-apiserver :6443]
             ETCD1[etcd]
-            SCHED1[kube-scheduler]
-            CM1[kube-controller-manager]
         end
         
         subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
+            HAP2[HAProxy :6443]
+            KP2[Keepalived VRRP]
             API2[kube-apiserver :6443]
             ETCD2[etcd]
-            SCHED2[kube-scheduler]
-            CM2[kube-controller-manager]
         end
         
         subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
+            HAP3[HAProxy :6443]
+            KP3[Keepalived VRRP]
             API3[kube-apiserver :6443]
             ETCD3[etcd]
-            SCHED3[kube-scheduler]
-            CM3[kube-controller-manager]
         end
         
         subgraph Workers["Worker Nodes (1+)"]
-            W1[kubelet<br/>kube-proxy<br/>containerd<br/>10.10.0.24+]
+            W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.24+]
         end
         
-        CNI[Calico CNI VXLAN<br/>Pod CIDR: 10.244.0.0/16<br/>Service CIDR: 10.96.0.0/12]
+        CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
     end
     
     Client -->|VIP 10.10.0.20:6443| VIP
@@ -101,9 +92,9 @@ graph TB
     HAP2 -.->|health check| API2
     HAP3 -.->|health check| API3
     
-    KP1 -.->|VRRP track_script| HAP1
-    KP2 -.->|VRRP track_script| HAP2
-    KP3 -.->|VRRP track_script| HAP3
+    KP1 -.->|VRRP track_script\nTCP :6443| HAP1
+    KP2 -.->|VRRP track_script\nTCP :6443| HAP2
+    KP3 -.->|VRRP track_script\nTCP :6443| HAP3
     
     VIP -.->|Workers join via VIP| W1
     CNI -.->|VXLAN| Workers
