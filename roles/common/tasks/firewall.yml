@@ -1,0 +1,80 @@
+---
+# =============================================================================
+# FIREWALL — Open required Kubernetes ports
+# =============================================================================
+
+- name: Open Kubernetes API server port (6443)
+  ansible.builtin.firewalld:
+    port: 6443/tcp
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Open Kubelet API port (10250)
+  ansible.builtin.firewalld:
+    port: 10250/tcp
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Open Kubelet read-only port (10255)
+  ansible.builtin.firewalld:
+    port: 10255/tcp
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Open etcd ports (2379, 2380) - control plane only
+  ansible.builtin.firewalld:
+    port: "{{ item }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop:
+    - 2379
+    - 2380
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - inventory_hostname in groups['control_plane']
+  notify: Reload firewalld
+
+- name: Open Calico ports (BGP 179, VXLAN 4789, Typha 5473)
+  ansible.builtin.firewalld:
+    port: "{{ item }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop:
+    - 179
+    - 4789
+    - 5473
+  when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Open Calico VXLAN UDP port
+  ansible.builtin.firewalld:
+    port: 4789/udp
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Open NodePort range (30000-32767)
+  ansible.builtin.firewalld:
+    port: 30000-32767/tcp
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Reload firewalld to apply all rules
+  ansible.builtin.meta: flush_handlers
+  when: ansible_facts.os_family == "RedHat"

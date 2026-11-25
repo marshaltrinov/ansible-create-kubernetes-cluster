@@ -23,3 +23,9 @@
 - name: Update hostname
   ansible.builtin.command: hostnamectl set-hostname "{{ inventory_hostname }}"
   listen: Update hostname
+
+- name: Reload firewalld
+  ansible.builtin.systemd:
+    name: firewalld
+    state: reloaded
+  listen: Reload firewalld

@@ -9,6 +9,9 @@
 - name: Include network interface tasks
   ansible.builtin.include_tasks: network_interface.yml
 
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+
 - name: Include swap disable tasks
   ansible.builtin.include_tasks: swap_disable.yml
 
