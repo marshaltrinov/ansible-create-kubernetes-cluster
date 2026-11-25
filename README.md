@@ -11,25 +11,22 @@ Production-ready, idempotent Ansible project to deploy **Kubernetes v1.33** clus
 
 ```mermaid
 graph TB
-    subgraph Dev["DEV ENVIRONMENT"]
-        Client[("kubectl Client\n~/.kube/config-k8s-dev")]
-        
-        subgraph CP["Control Plane: k8s-dev-cp01\n10.10.0.11"]
-            API[kube-apiserver :6443]
-            ETCD[etcd]
-            SCHED[kube-scheduler]
-            CM[kube-controller-manager]
-            KLET_CP[kubelet]
-            CR_CP[containerd]
-        end
-        
-        subgraph Workers["Worker Nodes (3x)"]
-            W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.12]
-            W2[kubelet\nkube-proxy\ncontainerd\n10.10.0.13]
-            W3[kubelet\nkube-proxy\ncontainerd\n10.10.0.14]
-        end
-        
-        CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16]
+    Client[("kubectl Client\n~/.kube/config-k8s-dev")]
+    CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16]
+    
+    subgraph CP["Control Plane: k8s-dev-cp01\n10.10.0.11"]
+        API[kube-apiserver :6443]
+        ETCD[etcd]
+        SCHED[kube-scheduler]
+        CM[kube-controller-manager]
+        KLET_CP[kubelet]
+        CR_CP[containerd]
+    end
+    
+    subgraph Workers["Worker Nodes (3x)"]
+        W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.12]
+        W2[kubelet\nkube-proxy\ncontainerd\n10.10.0.13]
+        W3[kubelet\nkube-proxy\ncontainerd\n10.10.0.14]
     end
     
     Client -->|Direct :6443| API
@@ -49,36 +46,36 @@ graph TB
 
 ```mermaid
 graph TB
-    subgraph Prod["PROD ENVIRONMENT"]
-        Client[("kubectl Client\n~/.kube/config-k8s-prod")]
-        VIP[("VIP: 10.10.0.20\nKeepalived VRRP v51")]
-        CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
-        
-        subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
-            HAP1[HAProxy :6443]
-            KP1[Keepalived VRRP]
-            API1[kube-apiserver :6443]
-            ETCD1[etcd]
-        end
-        
-        subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
-            HAP2[HAProxy :6443]
-            KP2[Keepalived VRRP]
-            API2[kube-apiserver :6443]
-            ETCD2[etcd]
-        end
-        
-        subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
-            HAP3[HAProxy :6443]
-            KP3[Keepalived VRRP]
-            API3[kube-apiserver :6443]
-            ETCD3[etcd]
-        end
-        
-        subgraph Workers["Worker Nodes (1+)"]
-            W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.24+]
-        end
+    Client[("kubectl Client\n~/.kube/config-k8s-prod")]
+    VIP[("VIP: 10.10.0.20\nKeepalived VRRP v51")]
+    CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
+    
+    subgraph CP1["CP1: k8s-prod-cp01\n10.10.0.21"]
+        HAP1[HAProxy :6443]
+        KP1[Keepalived VRRP]
+        API1[kube-apiserver :6443]
+        ETCD1[etcd]
     end
+    
+    subgraph CP2["CP2: k8s-prod-cp02\n10.10.0.22"]
+        HAP2[HAProxy :6443]
+        KP2[Keepalived VRRP]
+        API2[kube-apiserver :6443]
+        ETCD2[etcd]
+    end
+    
+    subgraph CP3["CP3: k8s-prod-cp03\n10.10.0.23"]
+        HAP3[HAProxy :6443]
+        KP3[Keepalived VRRP]
+        API3[kube-apiserver :6443]
+        ETCD3[etcd]
+    end
+    
+    subgraph Workers["Worker Nodes (1+)"]
+        W1[kubelet\nkube-proxy\ncontainerd\n10.10.0.24+]
+    end
+    
+    CNI[Calico CNI VXLAN\nPod CIDR: 10.244.0.0/16\nService CIDR: 10.96.0.0/12]
     
     Client -->|VIP 10.10.0.20:6443| VIP
     VIP --> HAP1
