@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="Kubernetes Dev vs Prod Architecture Comparison">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="currentColor"/>
+    </marker>
+    <marker id="arrow-dashed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="currentColor"/>
+    </marker>
+    <linearGradient id="cp-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a90d9;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2c6ab3;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="worker-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#5cb85c;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#3d8b3d;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="lb-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#f0ad4e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ec971f;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="vip-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#d9534f;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#c9302c;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="client-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#6c757d;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#495057;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Styles -->
+  <style>
+    .title { font: bold 18px system-ui, sans-serif; fill: currentColor; text-anchor: middle; }
+    .subtitle { font: 14px system-ui, sans-serif; fill: currentColor; text-anchor: middle; opacity: 0.8; }
+    .label { font: 12px system-ui, sans-serif; fill: currentColor; text-anchor: middle; }
+    .label-bold { font: bold 12px system-ui, sans-serif; fill: currentColor; text-anchor: middle; }
+    .note { font: 11px system-ui, sans-serif; fill: currentColor; text-anchor: middle; opacity: 0.7; }
+    .component { stroke: currentColor; stroke-width: 1.5; rx="8" ry="8"; }
+    .component-text { font: 11px system-ui, sans-serif; fill: white; text-anchor: middle; pointer-events: none; }
+    .arrow { fill: none; stroke: currentColor; stroke-width: 1.5; marker-end: url(#arrow); }
+    .arrow-dashed { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5,5; marker-end: url(#arrow-dashed); opacity: 0.7; }
+    .vip-line { fill: none; stroke: url(#vip-gradient); stroke-width: 3; stroke-dasharray: 8,4; }
+    .legend-box { font: 11px system-ui, sans-serif; fill: currentColor; }
+  </style>
+
+  <!-- ============================================================
+       DEV ENVIRONMENT (Left Side)
+       ============================================================ -->
+  <g transform="translate(50, 30)">
+    <text x="275" y="25" class="title">DEV ENVIRONMENT</text>
+    <text x="275" y="45" class="subtitle">Single Control Plane • No HA</text>
+
+    <!-- Client -->
+    <rect x="50" y="80" width="200" height="60" class="component" fill="url(#client-gradient)"/>
+    <text x="150" y="112" class="component-text">kubectl / Client</text>
+    <text x="150" y="130" class="label">~/.kube/config-k8s-dev</text>
+
+    <!-- Arrow to CP -->
+    <line x1="250" y1="110" x2="290" y1="110" class="arrow"/>
+
+    <!-- Control Plane Node -->
+    <g transform="translate(290, 60)">
+      <!-- Node Box -->
+      <rect x="0" y="0" width="260" height="220" class="component" fill="url(#cp-gradient)" stroke-width="2"/>
+      <text x="130" y="22" class="label-bold">k8s-dev-cp01</text>
+      <text x="130" y="38" class="label">10.10.0.11 (node_ip)</text>
+      <text x="130" y="54" class="label">ansible_host: 192.168.122.101</text>
+
+      <!-- Components inside CP -->
+      <g transform="translate(15, 70)">
+        <rect x="0" y="0" width="230" height="40" class="component" fill="#1e5aa0" stroke="none"/>
+        <text x="115" y="26" class="component-text">kube-apiserver :6443</text>
+      </g>
+      <g transform="translate(15, 115)">
+        <rect x="0" y="0" width="110" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+        <text x="55" y="23" class="component-text">etcd</text>
+        <rect x="120" y="0" width="110" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+        <text x="175" y="23" class="component-text">kube-scheduler</text>
+      </g>
+      <g transform="translate(15, 155)">
+        <rect x="0" y="0" width="110" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+        <text x="55" y="23" class="component-text">kube-controller-mgr</text>
+        <rect x="120" y="0" width="110" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+        <text x="175" y="23" class="component-text">kubelet</text>
+      </g>
+      <g transform="translate(15, 195)">
+        <rect x="0" y="0" width="230" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+        <text x="115" y="21" class="component-text">containerd (SystemdCgroup=true)</text>
+      </g>
+    </g>
+
+    <!-- Worker Nodes -->
+    <g transform="translate(560, 60)">
+      <rect x="0" y="0" width="320" height="220" class="component" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5,5"/>
+      <text x="160" y="22" class="label-bold">Worker Nodes (3x)</text>
+
+      <!-- Worker 1 -->
+      <g transform="translate(10, 40)">
+        <rect x="0" y="0" width="95" height="160" class="component" fill="url(#worker-gradient)" opacity="0.9"/>
+        <text x="47.5" y="18" class="label-bold">w01</text>
+        <text x="47.5" y="34" class="label">10.10.0.12</text>
+        <rect x="5" y="50" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="72" class="component-text">kubelet</text>
+        <rect x="5" y="85" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="107" class="component-text">kube-proxy</text>
+        <rect x="5" y="120" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="142" class="component-text">containerd</text>
+      </g>
+
+      <!-- Worker 2 -->
+      <g transform="translate(115, 40)">
+        <rect x="0" y="0" width="95" height="160" class="component" fill="url(#worker-gradient)" opacity="0.9"/>
+        <text x="47.5" y="18" class="label-bold">w02</text>
+        <text x="47.5" y="34" class="label">10.10.0.13</text>
+        <rect x="5" y="50" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="72" class="component-text">kubelet</text>
+        <rect x="5" y="85" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="107" class="component-text">kube-proxy</text>
+        <rect x="5" y="120" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="142" class="component-text">containerd</text>
+      </g>
+
+      <!-- Worker 3 -->
+      <g transform="translate(220, 40)">
+        <rect x="0" y="0" width="95" height="160" class="component" fill="url(#worker-gradient)" opacity="0.9"/>
+        <text x="47.5" y="18" class="label-bold">w03</text>
+        <text x="47.5" y="34" class="label">10.10.0.14</text>
+        <rect x="5" y="50" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="72" class="component-text">kubelet</text>
+        <rect x="5" y="85" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="107" class="component-text">kube-proxy</text>
+        <rect x="5" y="120" width="85" height="30" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="47.5" y="142" class="component-text">containerd</text>
+      </g>
+    </g>
+
+    <!-- Connection arrows CP -> Workers -->
+    <line x1="550" y1="110" x2="560" y2="110" class="arrow-dashed"/>
+    <line x1="550" y1="150" x2="560" y2="150" class="arrow-dashed"/>
+    <line x1="550" y1="190" x2="560" y2="190" class="arrow-dashed"/>
+
+    <!-- Calico CNI -->
+    <g transform="translate(290, 300)">
+      <rect x="0" y="0" width="260" height="50" class="component" fill="#6f42c1" stroke="none"/>
+      <text x="130" y="32" class="component-text">Calico CNI (VXLAN) • Pod CIDR: 10.244.0.0/16</text>
+    </g>
+
+    <!-- Network Legend Dev -->
+    <g transform="translate(50, 370)">
+      <text x="0" y="0" class="label-bold">Network Flow:</text>
+      <text x="0" y="20" class="note">Client → 10.10.0.11:6443 (direct, no LB)</text>
+      <text x="0" y="40" class="note">Workers join via token → kubelet registers to CP</text>
+      <text x="0" y="60" class="note">Calico VXLAN: pod-to-pod across nodes</text>
+    </g>
+  </g>
+
+  <!-- ============================================================
+       PROD ENVIRONMENT (Right Side)
+       ============================================================ -->
+  <g transform="translate(600, 30)">
+    <text x="325" y="25" class="title">PROD ENVIRONMENT</text>
+    <text x="325" y="45" class="subtitle">HA Control Planes • VIP + HAProxy + Keepalived</text>
+
+    <!-- Client -->
+    <rect x="50" y="80" width="200" height="60" class="component" fill="url(#client-gradient)"/>
+    <text x="150" y="112" class="component-text">kubectl / Client</text>
+    <text x="150" y="130" class="label">~/.kube/config-k8s-prod</text>
+
+    <!-- VIP -->
+    <g transform="translate(250, 70)">
+      <circle cx="75" cy="40" r="35" class="component" fill="url(#vip-gradient)"/>
+      <text x="75" y="30" class="component-text" font-size="11px">VIP</text>
+      <text x="75" y="46" class="component-text" font-size="10px">10.10.0.20</text>
+      <text x="75" y="62" class="component-text" font-size="9px">Keepalived VRRP</text>
+    </g>
+
+    <!-- HAProxy (on each CP) - represented as part of CP nodes -->
+    <g transform="translate(330, 70)">
+      <text x="75" y="0" class="label-bold" text-anchor="middle">HAProxy :6443 (on each CP)</text>
+      <text x="75" y="18" class="note" text-anchor="middle">TCP LB • health check /healthz</text>
+    </g>
+
+    <!-- Arrow Client -> VIP -->
+    <line x1="250" y1="110" x2="290" y2="100" class="arrow"/>
+    <line x1="325" y1="110" x2="365" y2="100" class="arrow"/>
+
+    <!-- Control Plane Nodes (3x) -->
+    <g transform="translate(420, 60)">
+      <!-- CP 1 -->
+      <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="180" height="220" class="component" fill="url(#cp-gradient)" stroke-width="2"/>
+        <text x="90" y="22" class="label-bold">k8s-prod-cp01</text>
+        <text x="90" y="38" class="label">10.10.0.21 (node_ip)</text>
+
+        <g transform="translate(10, 65)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">HAProxy :6443</text>
+        </g>
+        <g transform="translate(10, 105)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">Keepalived (VRRP)</text>
+        </g>
+        <g transform="translate(10, 145)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">kube-apiserver :6443</text>
+        </g>
+        <g transform="translate(10, 185)">
+          <rect x="0" y="0" width="75" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="37.5" y="21" class="component-text">etcd</text>
+          <rect x="85" y="0" width="75" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="122.5" y="21" class="component-text">scheduler</text>
+        </g>
+      </g>
+
+      <!-- CP 2 -->
+      <g transform="translate(200, 0)">
+        <rect x="0" y="0" width="180" height="220" class="component" fill="url(#cp-gradient)" stroke-width="2"/>
+        <text x="90" y="22" class="label-bold">k8s-prod-cp02</text>
+        <text x="90" y="38" class="label">10.10.0.22 (node_ip)</text>
+
+        <g transform="translate(10, 65)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">HAProxy :6443</text>
+        </g>
+        <g transform="translate(10, 105)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">Keepalived (VRRP)</text>
+        </g>
+        <g transform="translate(10, 145)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">kube-apiserver :6443</text>
+        </g>
+        <g transform="translate(10, 185)">
+          <rect x="0" y="0" width="75" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="37.5" y="21" class="component-text">etcd</text>
+          <rect x="85" y="0" width="75" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="122.5" y="21" class="component-text">scheduler</text>
+        </g>
+      </g>
+
+      <!-- CP 3 -->
+      <g transform="translate(400, 0)">
+        <rect x="0" y="0" width="180" height="220" class="component" fill="url(#cp-gradient)" stroke-width="2"/>
+        <text x="90" y="22" class="label-bold">k8s-prod-cp03</text>
+        <text x="90" y="38" class="label">10.10.0.23 (node_ip)</text>
+
+        <g transform="translate(10, 65)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">HAProxy :6443</text>
+        </g>
+        <g transform="translate(10, 105)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">Keepalived (VRRP)</text>
+        </g>
+        <g transform="translate(10, 145)">
+          <rect x="0" y="0" width="160" height="35" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="80" y="23" class="component-text">kube-apiserver :6443</text>
+        </g>
+        <g transform="translate(10, 185)">
+          <rect x="0" y="0" width="75" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="37.5" y="21" class="component-text">etcd</text>
+          <rect x="85" y="0" width="75" height="30" class="component" fill="#1e5aa0" stroke="none"/>
+          <text x="122.5" y="21" class="component-text">scheduler</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- VIP Lines to each CP HAProxy -->
+    <line x1="325" y1="90" x2="420" y2="90" class="vip-line"/>
+    <line x1="325" y1="90" x2="620" y2="90" class="vip-line"/>
+    <line x1="325" y1="90" x2="820" y2="90" class="vip-line"/>
+
+    <!-- Worker Node -->
+    <g transform="translate(200, 300)">
+      <rect x="0" y="0" width="250" height="120" class="component" fill="url(#worker-gradient)" opacity="0.9"/>
+      <text x="125" y="22" class="label-bold">Worker Nodes (1+)</text>
+      <text x="125" y="40" class="label">e.g., k8s-prod-w01 • 10.10.0.24</text>
+      <g transform="translate(10, 50)">
+        <rect x="0" y="0" width="230" height="50" class="component" fill="#3d8b3d" stroke="none"/>
+        <text x="115" y="32" class="component-text">kubelet • kube-proxy • containerd • (No control plane components - taints active)</text>
+      </g>
+    </g>
+
+    <!-- Connection CP -> Worker -->
+    <line x1="520" y1="280" x2="210" y2="300" class="arrow-dashed"/>
+    <line x1="720" y1="280" x2="450" y2="300" class="arrow-dashed"/>
+    <line x1="920" y1="280" x2="450" y2="300" class="arrow-dashed"/>
+
+    <!-- Calico CNI -->
+    <g transform="translate(50, 440)">
+      <rect x="0" y="0" width="550" height="50" class="component" fill="#6f42c1" stroke="none"/>
+      <text x="275" y="32" class="component-text">Calico CNI (VXLAN) • Pod CIDR: 10.244.0.0/16 • Service CIDR: 10.96.0.0/12</text>
+    </g>
+
+    <!-- Network Legend Prod -->
+    <g transform="translate(50, 510)">
+      <text x="0" y="0" class="label-bold">Network Flow:</text>
+      <text x="0" y="20" class="note">Client → VIP 10.10.0.20:6443 → HAProxy (on active CP) → kube-apiserver</text>
+      <text x="0" y="40" class="note">Keepalived VRRP: VIP floats to healthy CP (tracks HAProxy :6443)</text>
+      <text x="0" y="60" class="note">Stacked HA: each CP runs etcd + control plane + HAProxy + Keepalived</text>
+      <text x="0" y="80" class="note">Workers join via token → kubelet registers to any CP via VIP</text>
+    </g>
+
+    <!-- HA Layer Detail -->
+    <g transform="translate(50, 600)">
+      <rect x="0" y="0" width="550" height="70" class="component" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="5,5"/>
+      <text x="275" y="18" class="label-bold">HA Layer Details (prod only):</text>
+      <text x="275" y="38" class="note">HAProxy: TCP LB on :6443 → backends = all CP node_ip:6443 • health check: GET /healthz • stats: :9000</text>
+      <text x="275" y="56" class="note">Keepalived: VRRP v51 • Master priority 110 / Backup 100 • track_script: TCP connect to localhost:6443</text>
+    </g>
+  </g>
+
+  <!-- ============================================================
+       KEY DIFFERENCES SUMMARY (Bottom)
+       ============================================================ -->
+  <g transform="translate(50, 680)">
+    <rect x="0" y="0" width="1100" height="80" class="component" fill="none" stroke="#28a745" stroke-width="2"/>
+    <text x="550" y="20" class="label-bold" fill="#28a745">KEY DIFFERENCES: Dev vs Prod</text>
+    <text x="550" y="40" class="note" fill="#28a745">Control Planes: 1 (dev) vs 3 (prod) | HA: None (dev) vs VIP+HAProxy+Keepalived (prod) | Endpoint: direct IP (dev) vs VIP (prod)</text>
+    <text x="550" y="58" class="note" fill="#28a745">Workers: 3 (dev) vs 1+ (prod) | etcd: stacked on CPs (both) | CNI: Calico VXLAN (both) | kubelet taints: active on prod CPs</text>
+  </g>
+</svg>
