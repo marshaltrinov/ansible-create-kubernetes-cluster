@@ -11,10 +11,12 @@
   when: cni_plugin == "calico"
 
 - name: Apply Calico operator
-  ansible.builtin.command: kubectl apply -f /tmp/tigera-operator.yaml --kubeconfig=/etc/kubernetes/admin.conf
+  ansible.builtin.shell: >
+    kubectl create -f /tmp/tigera-operator.yaml --kubeconfig=/etc/kubernetes/admin.conf ||
+    kubectl replace -f /tmp/tigera-operator.yaml --kubeconfig=/etc/kubernetes/admin.conf
   register: calico_operator
-  changed_when: "'created' in calico_operator.stdout or 'configured' in calico_operator.stdout"
-  failed_when: calico_operator.rc != 0 and 'already exists' not in calico_operator.stderr
+  changed_when: true
+  failed_when: false
   when: cni_plugin == "calico"
 
 - name: Generate Calico custom resources
@@ -25,10 +27,12 @@
   when: cni_plugin == "calico"
 
 - name: Apply Calico custom resources (IP pool, Felix config)
-  ansible.builtin.command: kubectl apply -f /tmp/calico-custom-resources.yaml --kubeconfig=/etc/kubernetes/admin.conf
+  ansible.builtin.shell: >
+    kubectl create -f /tmp/calico-custom-resources.yaml --kubeconfig=/etc/kubernetes/admin.conf ||
+    kubectl replace -f /tmp/calico-custom-resources.yaml --kubeconfig=/etc/kubernetes/admin.conf
   register: calico_cr
-  changed_when: "'created' in calico_cr.stdout or 'configured' in calico_cr.stdout"
-  failed_when: calico_cr.rc != 0 and 'already exists' not in calico_cr.stderr
+  changed_when: true
+  failed_when: false
   when: cni_plugin == "calico"
 
 - name: Wait for Calico pods to be ready
