@@ -41,10 +41,11 @@ apiVersion: kubeadm.k8s.io/v1beta4
 kind: InitConfiguration
 nodeRegistration:
   name: "{{ inventory_hostname }}"
-  address: "{{ hostvars[inventory_hostname].node_ip }}"
   kubeletExtraArgs:
     - name: cgroup-driver
       value: "systemd"
     - name: max-pods
       value: "{{ kubelet_max_pods }}"
+    - name: node-ip
+      value: "{{ hostvars[inventory_hostname].node_ip }}"
   criSocket: "{{ containerd_cri_socket }}"
