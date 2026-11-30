@@ -11,7 +11,7 @@ ha_enabled: false
 cluster_name: "k8s-dev"
 
 # Control plane endpoint (direct to single control plane node)
-control_plane_endpoint: "10.10.0.11:6443"
+control_plane_endpoint: 10.10.0.11:6443
 
 # Network CIDRs (can be overridden here if needed)
 pod_network_cidr: "10.244.0.0/16"
