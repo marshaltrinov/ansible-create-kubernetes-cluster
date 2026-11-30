@@ -17,7 +17,7 @@
     kubeadm_cert_sans:
       - "{{ control_plane_endpoint.split(':')[0] }}"
       - "127.0.0.1"
-      - "{{ groups['control_plane'] | map('extract', hostvars, 'node_ip') | reject('equalto', hostvars[inventory_hostname].node_ip) | list }}"
+      - "{{ hostvars[inventory_hostname].node_ip }}"
   when: not k8s_initialized
 
 - name: Generate kubeadm configuration
