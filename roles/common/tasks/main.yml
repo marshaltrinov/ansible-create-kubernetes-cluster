@@ -3,6 +3,11 @@
 # COMMON ROLE — Main Task List (OS Baseline for All Nodes)
 # =============================================================================
 
+- name: Disable SELinux
+  ansible.builtin.selinux:
+    state: disabled
+  when: ansible_facts.os_family == "RedHat"
+
 - name: Include hostname tasks
   ansible.builtin.include_tasks: hostname.yml
 
