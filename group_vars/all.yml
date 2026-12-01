@@ -152,16 +152,12 @@ haproxy_stats_port: 9000
 haproxy_stats_user: "admin"
 haproxy_stats_password: "changeme"  # Override with vault in production
 
-# Keepalived configuration
+# Keepalived configuration (set in prod inventory group_vars)
 keepalived_virtual_router_id: 51
 keepalived_priority_base: 100
 keepalived_advert_int: 1
 keepalived_auth_type: "PASS"
 keepalived_auth_pass: "changeme"  # Override with vault in production
-
-# Keepalived interface (will be overridden in prod inventory)
-keepalived_interface: "eth0"
-keepalived_vip: 10.10.0.20
 
 # -----------------------------------------------------------------------------
 # CLUSTER CONFIGURATION (Overridden per environment)
@@ -170,9 +166,10 @@ keepalived_vip: 10.10.0.20
 cluster_name: "kubernetes"
 
 # Control plane endpoint (IP:port or DNS:port)
-# Dev: single control plane IP
-# Prod: VIP managed by Keepalived
-control_plane_endpoint: 10.10.0.11:6443
+# Override in environment-specific group_vars:
+# - Dev: single control plane IP
+# - Prod: VIP managed by Keepalived
+control_plane_endpoint: ""
 
 # -----------------------------------------------------------------------------
 # DERIVED VARIABLES (Computed in tasks, do not set manually)
