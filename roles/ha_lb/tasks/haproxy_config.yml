@@ -3,6 +3,27 @@
 # HAPROXY CONFIG — Configure HAProxy for Kubernetes API server load balancing
 # =============================================================================
 
+- name: Check SELinux status
+  ansible.builtin.command: getenforce
+  register: selinux_status
+  changed_when: false
+  failed_when: false
+
+- name: Allow HAProxy to bind to any port (SELinux)
+  ansible.builtin.command: setsebool -P haproxy_connect_any on
+  when: selinux_status.stdout == "Enforcing"
+  ignore_errors: true
+
+- name: Allow HAProxy to bind to port 6443 (SELinux)
+  ansible.builtin.command: semanage port -a -t haproxy_port_t -p tcp 6443
+  when: selinux_status.stdout == "Enforcing"
+  ignore_errors: true
+
+- name: Allow HAProxy stats port (SELinux)
+  ansible.builtin.command: semanage port -a -t haproxy_port_t -p tcp 9000
+  when: selinux_status.stdout == "Enforcing"
+  ignore_errors: true
+
 - name: Generate HAProxy configuration
   ansible.builtin.template:
     src: haproxy.cfg.j2
@@ -19,6 +40,12 @@
   register: haproxy_config_check
   changed_when: false
   failed_when: haproxy_config_check.rc != 0
+
+- name: Restart HAProxy to apply config
+  ansible.builtin.systemd:
+    name: haproxy
+    state: restarted
+    daemon_reload: true
 
 - name: Wait for HAProxy to be ready on port 6443
   ansible.builtin.wait_for:

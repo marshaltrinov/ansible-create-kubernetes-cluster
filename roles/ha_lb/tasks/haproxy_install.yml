@@ -3,9 +3,11 @@
 # HAPROXY INSTALL — Install and enable HAProxy
 # =============================================================================
 
-- name: Install HAProxy
+- name: Install HAProxy and SELinux tools
   ansible.builtin.dnf:
-    name: haproxy
+    name:
+      - haproxy
+      - policycoreutils-python-utils
     state: present
   when: ansible_facts.os_family == "RedHat"
 
