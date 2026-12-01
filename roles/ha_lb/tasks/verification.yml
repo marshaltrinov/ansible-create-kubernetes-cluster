@@ -19,6 +19,7 @@
       - haproxy_status.status.ActiveState == "active"
     fail_msg: "HAProxy service is not active!"
     quiet: true
+  when: not ansible_check_mode
 
 - name: Verify Keepalived is active
   ansible.builtin.assert:
@@ -26,6 +27,7 @@
       - keepalived_status.status.ActiveState == "active"
     fail_msg: "Keepalived service is not active!"
     quiet: true
+  when: not ansible_check_mode
 
 - name: Check if VIP is bound on this node
   ansible.builtin.shell: ip addr show {{ keepalived_interface }} | grep -w "{{ keepalived_vip }}"

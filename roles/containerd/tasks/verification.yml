@@ -14,6 +14,7 @@
       - containerd_status.status.ActiveState == "active"
     fail_msg: "Containerd service is not active!"
     quiet: true
+  when: not ansible_check_mode
 
 - name: Check CRI plugin status
   ansible.builtin.command: crictl info
@@ -27,6 +28,7 @@
       - "'containerd' in crictl_info.stdout"
     fail_msg: "CRI runtime is not containerd!"
     quiet: true
+  when: not ansible_check_mode
 
 - name: Check containerd version
   ansible.builtin.command: containerd --version

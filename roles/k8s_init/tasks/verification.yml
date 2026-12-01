@@ -10,16 +10,19 @@
   changed_when: false
   failed_when: false
   ignore_errors: true
+  when: not ansible_check_mode
 
 - name: Get node status
   ansible.builtin.command: kubectl get nodes -o wide --kubeconfig=/etc/kubernetes/admin.conf
   register: nodes_status
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Get all pods status
   ansible.builtin.command: kubectl get pods -A -o wide --kubeconfig=/etc/kubernetes/admin.conf
   register: all_pods
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Get component statuses
   ansible.builtin.command: kubectl get componentstatuses --kubeconfig=/etc/kubernetes/admin.conf
@@ -27,11 +30,13 @@
   changed_when: false
   failed_when: false
   ignore_errors: true
+  when: not ansible_check_mode
 
 - name: Check kube-system pods
   ansible.builtin.command: kubectl get pods -n kube-system --kubeconfig=/etc/kubernetes/admin.conf
   register: kube_system_pods
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Display verification summary
   ansible.builtin.debug:
