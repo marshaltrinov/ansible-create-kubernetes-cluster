@@ -79,7 +79,7 @@
 
 - name: Install containerd.io (prefer 1.7.x series for Kubernetes 1.33 compatibility)
   ansible.builtin.dnf:
-    name: "{{ containerd_package }}-1.7.*"
+    name: "{{ containerd_package }}"
     state: present
   when: ansible_facts.os_family == "RedHat"
 
