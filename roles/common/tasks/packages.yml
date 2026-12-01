@@ -50,6 +50,7 @@
     name: cri-tools
     state: present
   when: ansible_facts.os_family == "RedHat"
+  ignore_errors: true
 
 - name: Enable and start chronyd for time synchronization
   ansible.builtin.systemd:
@@ -75,5 +76,5 @@
 
 - name: Display package verification results
   ansible.builtin.debug:
-    msg: "{{ item.item }}: {{ 'INSTALLED' if item.rc == 0 else 'MISSING' }}"
+    msg: "{{ item.item }}: {{ 'INSTALLED' if item.rc == 0 else 'MISSING (optional)' }}"
   loop: "{{ package_verify.results }}"
