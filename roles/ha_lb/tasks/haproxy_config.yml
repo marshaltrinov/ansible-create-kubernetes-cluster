@@ -61,4 +61,4 @@
 
 - name: Display HAProxy config validation
   ansible.builtin.debug:
-  msg: "HAProxy configuration valid"
+    msg: "HAProxy configuration valid"
