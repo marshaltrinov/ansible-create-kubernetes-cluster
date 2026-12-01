@@ -31,6 +31,11 @@ apiServer:
       value: "10"
     - name: audit-log-maxsize
       value: "100"
+  extraVolumes:
+    - name: audit-log
+      hostPath: /var/log/kubernetes
+      mountPath: /var/log/kubernetes
+      pathType: DirectoryOrCreate
 controllerManager: {}
 scheduler: {}
 etcd:
@@ -39,6 +44,9 @@ etcd:
 ---
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: "{{ hostvars[inventory_hostname].node_ip }}"
+  bindPort: 6443
 nodeRegistration:
   name: "{{ inventory_hostname }}"
   kubeletExtraArgs:

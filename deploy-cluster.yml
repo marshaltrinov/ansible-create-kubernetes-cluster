@@ -16,34 +16,20 @@
 
 - name: HA Load Balancer Setup — HAProxy + Keepalived (Production Control Planes Only)
   hosts: control_plane
-  tasks:
-    - name: Include HA LB role (conditional)
-      ansible.builtin.include_role:
-        name: ha_lb
-      when: ha_enabled | default(false)
+  roles:
+    - ha_lb
 
 - name: Initialize Kubernetes Control Plane — First Master + CNI
   hosts: control_plane[0]
-  tasks:
-    - name: Include k8s_init role (conditional)
-      ansible.builtin.include_role:
-        name: k8s_init
-      when: not k8s_initialized | default(false)
+  roles:
+    - k8s_init
 
 - name: Join Additional Control Planes — Stacked HA Topology
   hosts: control_plane[1:]
-  tasks:
-    - name: Include k8s_join role for control planes (conditional)
-      ansible.builtin.include_role:
-        name: k8s_join
-      when:
-        - ha_enabled | default(false)
-        - not k8s_initialized | default(false)
+  roles:
+    - k8s_join
 
 - name: Join Worker Nodes — Workload Nodes
   hosts: workers
-  tasks:
-    - name: Include k8s_join role for workers (conditional)
-      ansible.builtin.include_role:
-        name: k8s_join
-      when: not k8s_initialized | default(false)
+  roles:
+    - k8s_join

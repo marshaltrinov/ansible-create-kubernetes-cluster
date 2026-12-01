@@ -36,8 +36,6 @@ frontend kubernetes-api
 backend kubernetes-api
     mode tcp
     option tcp-check
-    option httpchk GET /healthz HTTP/1.1\r\nHost:\ localhost
-    http-check expect status 200
     balance roundrobin
     {% for host in groups['control_plane'] %}
     server {{ host }} {{ hostvars[host].node_ip }}:6443 check fall 3 rise 2 inter 2000
