@@ -14,16 +14,6 @@
   when: selinux_status.stdout == "Enforcing"
   ignore_errors: true
 
-- name: Allow HAProxy to bind to port 6443 (SELinux)
-  ansible.builtin.command: semanage port -a -t haproxy_port_t -p tcp 6443
-  when: selinux_status.stdout == "Enforcing"
-  ignore_errors: true
-
-- name: Allow HAProxy stats port (SELinux)
-  ansible.builtin.command: semanage port -a -t haproxy_port_t -p tcp 9000
-  when: selinux_status.stdout == "Enforcing"
-  ignore_errors: true
-
 - name: Generate HAProxy configuration
   ansible.builtin.template:
     src: haproxy.cfg.j2
@@ -56,4 +46,4 @@
 
 - name: Display HAProxy config validation
   ansible.builtin.debug:
-    msg: "HAProxy configuration valid"
+  msg: "HAProxy configuration valid"
