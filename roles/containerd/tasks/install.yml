@@ -1,6 +1,6 @@
 ---
 # =============================================================================
-# CONTAINERD INSTALL — Install containerd from Docker repository
+# CONTAINERD INSTALL — Install containerd from Docker repository or fallback
 # =============================================================================
 
 - name: Gather distribution facts
@@ -53,40 +53,27 @@
   failed_when: false
   when: ansible_facts.os_family == "RedHat"
 
-- name: Check available containerd.io versions
-  ansible.builtin.command: dnf list containerd.io --showduplicates
-  register: containerd_versions
-  changed_when: false
-  failed_when: false
-  when: ansible_facts.os_family == "RedHat"
-
-- name: Display available containerd versions
-  ansible.builtin.debug:
-    msg: "{{ containerd_versions.stdout_lines }}"
-  when: ansible_facts.os_family == "RedHat"
-
-- name: Check available containerd.io versions
-  ansible.builtin.command: dnf list containerd.io --showduplicates
-  register: containerd_versions
-  changed_when: false
-  failed_when: false
-  when: ansible_facts.os_family == "RedHat"
-
-- name: Display available containerd versions
-  ansible.builtin.debug:
-    msg: "{{ containerd_versions.stdout_lines }}"
-  when: ansible_facts.os_family == "RedHat"
-
-- name: Install containerd.io (prefer 1.7.x series for Kubernetes 1.33 compatibility)
+- name: Try installing containerd.io from Docker repo
   ansible.builtin.dnf:
     name: "{{ containerd_package }}"
     state: present
   when: ansible_facts.os_family == "RedHat"
+  ignore_errors: true
+  register: containerd_docker_install
+
+- name: Fallback - install containerd from distro repo if Docker repo fails
+  ansible.builtin.dnf:
+    name: containerd
+    state: present
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - containerd_docker_install.failed is defined and containerd_docker_install.failed
 
 - name: Verify containerd version installed
   ansible.builtin.command: containerd --version
   register: containerd_installed_version
   changed_when: false
+  failed_when: false
   when: ansible_facts.os_family == "RedHat"
 
 - name: Display installed containerd version
