@@ -68,6 +68,13 @@
   when:
     - ansible_facts.os_family == "RedHat"
     - containerd_docker_install.failed is defined and containerd_docker_install.failed
+  notify: Restart containerd
+
+- name: Apply containerd configuration after fallback install
+  ansible.builtin.meta: flush_handlers
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - containerd_docker_install.failed is defined and containerd_docker_install.failed
 
 - name: Verify containerd version installed
   ansible.builtin.command: containerd --version
