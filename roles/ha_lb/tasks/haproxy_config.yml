@@ -17,12 +17,24 @@
 - name: Label port 6443 for HAProxy (SELinux) using http_port_t
   ansible.builtin.command: semanage port -a -t http_port_t -p tcp 6443
   when: selinux_status.stdout == "Enforcing"
+  register: semanage_6443
   ignore_errors: true
 
 - name: Label port 9000 for HAProxy stats (SELinux)
   ansible.builtin.command: semanage port -a -t http_port_t -p tcp 9000
   when: selinux_status.stdout == "Enforcing"
+  register: semanage_9000
   ignore_errors: true
+
+- name: Debug semanage results
+  ansible.builtin.debug:
+    msg: "semanage 6443: rc={{ semanage_6443.rc }}, stderr={{ semanage_6443.stderr }}, stdout={{ semanage_6443.stdout }}"
+  when: selinux_status.stdout == "Enforcing"
+
+- name: Debug semanage results
+  ansible.builtin.debug:
+    msg: "semanage 9000: rc={{ semanage_9000.rc }}, stderr={{ semanage_9000.stderr }}, stdout={{ semanage_9000.stdout }}"
+  when: selinux_status.stdout == "Enforcing"
 
 - name: Allow HAProxy to bind to any port (SELinux boolean)
   ansible.builtin.command: setsebool -P haproxy_connect_any on
@@ -46,11 +58,36 @@
   changed_when: false
   failed_when: haproxy_config_check.rc != 0
 
+- name: Check HAProxy config syntax before restart
+  ansible.builtin.command: haproxy -c -f /etc/haproxy/haproxy.cfg
+  register: haproxy_syntax_check
+  changed_when: false
+  failed_when: false
+
+- name: Debug HAProxy syntax check
+  ansible.builtin.debug:
+    msg: "HAProxy syntax check: rc={{ haproxy_syntax_check.rc }}, stderr={{ haproxy_syntax_check.stderr }}"
+
 - name: Restart HAProxy to apply config
   ansible.builtin.systemd:
     name: haproxy
     state: restarted
     daemon_reload: true
+  ignore_errors: true
+  register: haproxy_restart
+
+- name: Debug HAProxy restart
+  ansible.builtin.debug:
+    msg: "HAProxy restart: rc={{ haproxy_restart.rc }}, stderr={{ haproxy_restart.stderr }}"
+
+- name: Check HAProxy status
+  ansible.builtin.systemd:
+    name: haproxy
+  register: haproxy_status
+
+- name: Debug HAProxy status
+  ansible.builtin.debug:
+    msg: "HAProxy status: {{ haproxy_status.status }}"
 
 - name: Wait for HAProxy to be ready on port 6443
   ansible.builtin.wait_for:
