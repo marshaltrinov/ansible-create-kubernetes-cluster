@@ -51,4 +51,4 @@
       Kernel Modules: {{ 'LOADED' if modules_check.rc == 0 else 'MISSING (ERROR)' }}
       Sysctl: {{ 'APPLIED' if (sysctl_check is defined and 'net.bridge.bridge-nf-call-iptables = 1' in sysctl_check.stdout and 'net.ipv4.ip_forward = 1' in sysctl_check.stdout) else 'NOT APPLIED (CHECK MODE SKIPPED)' }}
       Chronyd: {{ 'RUNNING' if chronyd_status.status.ActiveState == 'active' else 'NOT RUNNING (ERROR)' }}
-      Time Sync: {{ 'SYNCHRONIZED' if 'Leap status     : Normal' in chrony_tracking.stdout else 'NOT SYNCHRONIZED' }}
+      Time Sync: {{ 'SYNCHRONIZED' if (chrony_tracking is defined and 'Leap status     : Normal' in chrony_tracking.stdout) else 'NOT SYNCHRONIZED (CHECK MODE SKIPPED)' }}
