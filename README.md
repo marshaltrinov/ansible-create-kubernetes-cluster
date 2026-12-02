@@ -40,7 +40,7 @@ graph LR
 ### Production Environment (`inventories/prod`)
 - **Control Plane + etcd + HAProxy + Keepalived (3 nodes)**: Stacked HA topology
   - Each node runs: Kubernetes Control Plane (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`) + stacked `etcd`
-  - **HAProxy**: Load balances TCP traffic on port 6443 across all 3 API servers
+  - **HAProxy**: Load balances TCP traffic on port **64430** across all 3 API servers (port 6443 reserved for local API server on each CP)
   - **Keepalived**: Manages Virtual IP (VIP) for `controlPlaneEndpoint` — no single point of failure
 - **Worker Nodes (1+ nodes)**: Runs workloads (control plane taints remain active on masters)
 
@@ -52,21 +52,21 @@ graph LR
     CNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
     
     subgraph CP1["CP1: devvm1-ha\n10.20.0.21"]
-        HAP1["HAProxy :6443"]
+        HAP1["HAProxy :64430"]
         KP1["Keepalived VRRP"]
         API1["kube-apiserver :6443"]
         ETCD1["etcd"]
     end
     
     subgraph CP2["CP2: devvm2-ha\n10.20.0.22"]
-        HAP2["HAProxy :6443"]
+        HAP2["HAProxy :64430"]
         KP2["Keepalived VRRP"]
         API2["kube-apiserver :6443"]
         ETCD2["etcd"]
     end
     
     subgraph CP3["CP3: devvm3-ha\n10.20.0.23"]
-        HAP3["HAProxy :6443"]
+        HAP3["HAProxy :64430"]
         KP3["Keepalived VRRP"]
         API3["kube-apiserver :6443"]
         ETCD3["etcd"]
@@ -78,7 +78,7 @@ graph LR
     
     CNI["Calico CNI VXLAN<br/>Pod CIDR 10.244.0.0/16<br/>Service CIDR 10.96.0.0/12"]
     
-    Client -->|VIP 10.20.0.20:6443| VIP
+    Client -->|VIP 10.20.0.20:64430| VIP
     VIP --> HAP1
     VIP -.-> HAP2
     VIP -.-> HAP3
@@ -87,11 +87,11 @@ graph LR
     HAP2 -.->|health check| API2
     HAP3 -.->|health check| API3
     
-    KP1 -.->|VRRP track_script\nTCP :6443| HAP1
-    KP2 -.->|VRRP track_script\nTCP :6443| HAP2
-    KP3 -.->|VRRP track_script\nTCP :6443| HAP3
+    KP1 -.->|VRRP track_script\nTCP :64430| HAP1
+    KP2 -.->|VRRP track_script\nTCP :64430| HAP2
+    KP3 -.->|VRRP track_script\nTCP :64430| HAP3
     
-    VIP -.->|Workers join via VIP| W1
+    VIP -.->|Workers join via VIP:64430| W1
     CNI -.->|VXLAN| Workers
     CNI -.->|VXLAN| CP1
     CNI -.->|VXLAN| CP2
@@ -186,8 +186,8 @@ kubectl get nodes -o wide
 # Verify HAProxy stats via VIP
 curl -u admin:your-password http://10.20.0.20:9000/stats
 
-# Test API via VIP
-kubectl --server=https://10.20.0.20:6443 get nodes
+# Test API via VIP (HAProxy listens on 64430)
+kubectl --server=https://10.20.0.20:64430 get nodes
 
 # Verify VIP is bound on one control plane
 ssh soa@devvm1-ha "ip addr show | grep 10.20.0.20"
@@ -297,9 +297,9 @@ control_plane_endpoint: "10.10.0.11:6443"
 ```yaml
 ha_enabled: true
 cluster_name: "k8s-prod"
-control_plane_endpoint: "10.20.0.20:6443"
+control_plane_endpoint: "10.20.0.20:64430"
 keepalived_vip: "10.20.0.20"
-keepalived_interface: "eth0"
+keepalived_interface: "enp1s0"
 ```
 
 ## Inventory Format
@@ -353,9 +353,9 @@ ha_enabled=true
 cluster_name=k8s-prod
 pod_network_cidr=10.244.0.0/16
 service_cidr=10.96.0.0/12
-control_plane_endpoint="10.20.0.20:6443"
+control_plane_endpoint="10.20.0.20:64430"
 keepalived_vip=10.20.0.20
-keepalived_interface=eth0
+keepalived_interface=enp1s0
 keepalived_virtual_router_id=51
 ```
 
@@ -459,14 +459,15 @@ PLAY 4: ha_lb role (CONTROL PLANE only, when ha_enabled=true) — HA Layer
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Deploys HAProxy + Keepalived for control plane high availability (production only).
 
-  1. Install HAProxy, configure TCP load balancing on :6443
-     Backends = all control plane node_ip:6443
+  1. Install HAProxy, configure TCP load balancing on :64430
+     Backends = all control plane node_ip:6443 (each CP runs API server on 6443)
      Health check: HTTP GET /healthz (expect 200)
      WHY: Distributes API traffic; health check removes failed CPs automatically.
+     NOTE: HAProxy listens on 64430 to avoid port conflict with kubeadm init (API server uses 6443).
   
   2. Install Keepalived, configure VRRP with VIP
      Master priority = base + 10; Backup priority = base
-     Track script: TCP connect to localhost:6443 (HAProxy)
+     Track script: TCP connect to localhost:64430 (HAProxy)
      WHY: VIP fails over when HAProxy dies; track_script ensures VIP follows healthy HAProxy.
   
   3. Verification: VIP bound on one CP, HAProxy stats accessible, API health check passes
