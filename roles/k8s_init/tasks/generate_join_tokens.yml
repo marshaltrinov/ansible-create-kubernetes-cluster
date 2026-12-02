@@ -37,6 +37,15 @@
   ansible.builtin.set_fact:
     join_command_worker: "{{ join_token_worker_raw.stdout }}"
 
+- name: Distribute join facts to all control plane hosts
+  ansible.builtin.set_fact:
+    join_command_control_plane: "{{ hostvars[groups['control_plane'][0]].join_command_control_plane }}"
+    join_command_worker: "{{ hostvars[groups['control_plane'][0]].join_command_worker }}"
+    join_ca_cert_hash: "{{ hostvars[groups['control_plane'][0]].join_ca_cert_hash }}"
+  delegate_to: "{{ item }}"
+  delegate_facts: true
+  loop: "{{ groups['control_plane'][1:] + groups['workers'] }}"
+
 - name: Generate CA certificate hash
   ansible.builtin.command: >
     openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | openssl rsa -pubin -outform der 2>/dev/null | openssl dgst -sha256 -hex | sed 's/^.* //'
@@ -47,6 +56,15 @@
 - name: Set CA cert hash fact
   ansible.builtin.set_fact:
     join_ca_cert_hash: "{{ ca_cert_hash.stdout }}"
+
+- name: Distribute join facts to all control plane and worker hosts
+  ansible.builtin.set_fact:
+    join_command_control_plane: "{{ hostvars[groups['control_plane'][0]].join_command_control_plane }}"
+    join_command_worker: "{{ hostvars[groups['control_plane'][0]].join_command_worker }}"
+    join_ca_cert_hash: "{{ hostvars[groups['control_plane'][0]].join_ca_cert_hash }}"
+  delegate_to: "{{ item }}"
+  delegate_facts: true
+  loop: "{{ groups['control_plane'][1:] + groups['workers'] }}"
 
 - name: Display join commands (for reference)
   ansible.builtin.debug:
