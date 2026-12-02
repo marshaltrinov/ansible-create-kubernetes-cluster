@@ -11,7 +11,7 @@ ha_enabled: true
 cluster_name: "k8s-prod"
 
 # Control plane endpoint (VIP managed by Keepalived)
-control_plane_endpoint: 10.20.0.20:6443
+control_plane_endpoint: 10.20.0.20:64430
 
 # Network CIDRs
 pod_network_cidr: "10.244.0.0/16"
