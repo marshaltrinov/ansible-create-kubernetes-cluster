@@ -5,7 +5,7 @@
 # =============================================================================
 
 vrrp_script check_haproxy {
-    script "timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/6443'"
+    script "timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/64430'"
     interval 2
     timeout 2
     fall 3
