@@ -145,7 +145,7 @@ kubelet_config_path: "/var/lib/kubelet/config.yaml"
 # HA PROXY / KEEPALIVED (Production Only - Control Plane Nodes)
 # -----------------------------------------------------------------------------
 # Enable HA load balancer (set to true in prod inventory group_vars)
-ha_enabled: false
+# ha_enabled: false
 
 # HAProxy configuration
 haproxy_stats_port: 9000
@@ -169,7 +169,7 @@ cluster_name: "kubernetes"
 # Override in environment-specific group_vars:
 # - Dev: single control plane IP
 # - Prod: VIP managed by Keepalived
-control_plane_endpoint: ""
+# control_plane_endpoint: ""
 
 # -----------------------------------------------------------------------------
 # DERIVED VARIABLES (Computed in tasks, do not set manually)
