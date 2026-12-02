@@ -3,6 +3,19 @@
 # JOIN WORKERS — Join worker nodes to the cluster
 # =============================================================================
 
+- name: Read join commands from shared file
+  ansible.builtin.slurp:
+    src: /tmp/k8s-join-commands.json
+  register: join_commands_file
+  delegate_to: "{{ groups['control_plane'][0] }}"
+  run_once: true
+
+- name: Set join command facts
+  ansible.builtin.set_fact:
+    join_command_control_plane: "{{ join_commands_file.content | b64decode | from_json }.join_command_control_plane }}"
+    join_command_worker: "{{ join_commands_file.content | b64decode | from_json }.join_command_worker }}"
+    join_ca_cert_hash: "{{ join_commands_file.content | b64decode | from_json }.join_ca_cert_hash }}"
+
 - name: Check if worker node is already part of cluster
   ansible.builtin.command: >
     kubectl get node {{ inventory_hostname }} --kubeconfig=/etc/kubernetes/admin.conf
@@ -13,7 +26,7 @@
 
 - name: Join worker node
   ansible.builtin.command: >
-    {{ hostvars[groups['control_plane'][0]]['join_command_worker'] }}
+    {{ join_command_worker }}
     --cri-socket={{ containerd_cri_socket }}
   register: kubeadm_join_worker
   when: node_check.rc != 0

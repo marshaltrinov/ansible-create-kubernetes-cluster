@@ -57,14 +57,17 @@
   ansible.builtin.set_fact:
     join_ca_cert_hash: "{{ ca_cert_hash.stdout }}"
 
-- name: Distribute join facts to all control plane and worker hosts
-  ansible.builtin.set_fact:
-    join_command_control_plane: "{{ hostvars[groups['control_plane'][0]].join_command_control_plane }}"
-    join_command_worker: "{{ hostvars[groups['control_plane'][0]].join_command_worker }}"
-    join_ca_cert_hash: "{{ hostvars[groups['control_plane'][0]].join_ca_cert_hash }}"
-  delegate_to: "{{ item }}"
-  delegate_facts: true
-  loop: "{{ groups['control_plane'][1:] + groups['workers'] }}"
+- name: Store join commands in shared location for other hosts
+  ansible.builtin.copy:
+    dest: /tmp/k8s-join-commands.json
+    content: |
+      {
+        "join_command_control_plane": "{{ join_command_control_plane }}",
+        "join_command_worker": "{{ join_command_worker }}",
+        "join_ca_cert_hash": "{{ join_ca_cert_hash }}"
+      }
+    mode: '0644'
+  when: inventory_hostname == groups['control_plane'][0]
 
 - name: Display join commands (for reference)
   ansible.builtin.debug:
