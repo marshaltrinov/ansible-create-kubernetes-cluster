@@ -11,17 +11,21 @@
     backup: true
   notify: Restart keepalived
 
-- name: Apply Keepalived configuration immediately
-  ansible.builtin.meta: flush_handlers
-
 - name: Validate Keepalived configuration syntax
-  ansible.builtin.command: keepalived -c -f /etc/keepalived/keepalived.conf --check
+  ansible.builtin.command: keepalived -t -f /etc/keepalived/keepalived.conf
   register: keepalived_config_check
   changed_when: false
-  failed_when: keepalived_config_check.rc != 0
-  ignore_errors: true
 
-- name: Wait for VIP to be bound on this node (if master)
+- name: Ensure Keepalived service is enabled and started
+  ansible.builtin.systemd:
+    name: keepalived
+    enabled: true
+    state: started
+
+- name: Apply Keepalived configuration changes immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for VIP interface to be ready
   ansible.builtin.wait_for:
     path: "/sys/class/net/{{ keepalived_interface }}/operstate"
     state: present

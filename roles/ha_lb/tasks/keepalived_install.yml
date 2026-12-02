@@ -38,11 +38,10 @@
       esac
     mode: '0755'
 
-- name: Enable and start Keepalived service
+- name: Enable Keepalived service
   ansible.builtin.systemd:
     name: keepalived
     enabled: true
-    state: started
 
 - name: Verify Keepalived installation
   ansible.builtin.command: keepalived -v
