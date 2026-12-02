@@ -4,9 +4,10 @@
 # =============================================================================
 
 - name: Set SELinux to permissive immediately (no reboot needed)
-  ansible.builtin.selinux:
-    state: permissive
+  ansible.builtin.command: setenforce 0
   when: ansible_facts.os_family == "RedHat"
+  ignore_errors: true
+  changed_when: false
 
 - name: Disable SELinux permanently (requires reboot)
   ansible.builtin.selinux:
