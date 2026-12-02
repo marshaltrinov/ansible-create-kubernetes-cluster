@@ -27,6 +27,15 @@
     mode: '0644'
   when: not k8s_initialized
 
+- name: Stop HAProxy on first master (port 6443 conflict with kubeadm init)
+  ansible.builtin.systemd:
+    name: haproxy
+    state: stopped
+  when:
+    - not k8s_initialized
+    - ha_enabled | default(false)
+  ignore_errors: true
+
 - name: Initialize Kubernetes control plane (first master)
   ansible.builtin.command: >
     kubeadm init
