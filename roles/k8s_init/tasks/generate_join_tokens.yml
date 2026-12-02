@@ -19,7 +19,7 @@
 
 - name: Extract certificate key
   ansible.builtin.set_fact:
-    cert_key: "{{ cert_key_output.stdout.split('\n')[-1] }}"
+    cert_key: "{{ cert_key_output.stdout.strip().splitlines()[-1] }}"
   when: cert_key_output.rc == 0
 
 - name: Build control plane join command
@@ -37,15 +37,6 @@
   ansible.builtin.set_fact:
     join_command_worker: "{{ join_token_worker_raw.stdout }}"
 
-- name: Distribute join facts to all control plane hosts
-  ansible.builtin.set_fact:
-    join_command_control_plane: "{{ hostvars[groups['control_plane'][0]].join_command_control_plane }}"
-    join_command_worker: "{{ hostvars[groups['control_plane'][0]].join_command_worker }}"
-    join_ca_cert_hash: "{{ hostvars[groups['control_plane'][0]].join_ca_cert_hash }}"
-  delegate_to: "{{ item }}"
-  delegate_facts: true
-  loop: "{{ groups['control_plane'][1:] + groups['workers'] }}"
-
 - name: Generate CA certificate hash
   ansible.builtin.command: >
     openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | openssl rsa -pubin -outform der 2>/dev/null | openssl dgst -sha256 -hex | sed 's/^.* //'
@@ -53,9 +44,18 @@
   changed_when: false
   failed_when: false
 
-- name: Set CA cert hash fact
+- name: Set CA cert hash fact (with sha256: prefix for kubeadm join)
   ansible.builtin.set_fact:
-    join_ca_cert_hash: "{{ ca_cert_hash.stdout }}"
+    join_ca_cert_hash: "sha256:{{ ca_cert_hash.stdout.strip() }}"
+
+- name: Distribute join facts to all control plane and worker hosts
+  ansible.builtin.set_fact:
+    join_command_control_plane: "{{ hostvars[groups['control_plane'][0]].join_command_control_plane }}"
+    join_command_worker: "{{ hostvars[groups['control_plane'][0]].join_command_worker }}"
+    join_ca_cert_hash: "{{ hostvars[groups['control_plane'][0]].join_ca_cert_hash }}"
+  delegate_to: "{{ item }}"
+  delegate_facts: true
+  loop: "{{ groups['control_plane'][1:] + groups['workers'] }}"
 
 - name: Store join commands in shared location for other hosts
   ansible.builtin.copy:
