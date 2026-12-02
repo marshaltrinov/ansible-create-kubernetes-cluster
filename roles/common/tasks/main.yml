@@ -3,7 +3,12 @@
 # COMMON ROLE — Main Task List (OS Baseline for All Nodes)
 # =============================================================================
 
-- name: Disable SELinux
+- name: Set SELinux to permissive immediately (no reboot needed)
+  ansible.builtin.selinux:
+    state: permissive
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Disable SELinux permanently (requires reboot)
   ansible.builtin.selinux:
     state: disabled
   when: ansible_facts.os_family == "RedHat"
