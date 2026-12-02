@@ -4,6 +4,11 @@
 # Kubernetes Control Plane HA (VIP + VRRP)
 # =============================================================================
 
+global_defs {
+    vrrp_garp_interval 1
+    vrrp_gna_interval 1
+}
+
 vrrp_script check_haproxy {
     script "timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/64430'"
     interval 2
