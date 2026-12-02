@@ -5,6 +5,8 @@
 # =============================================================================
 
 global_defs {
+    enable_script_security
+    script_user root
 }
 
 vrrp_script check_haproxy {
@@ -42,5 +44,3 @@ vrrp_instance VI_KUBERNETES {
     notify_backup /usr/local/bin/keepalived-notify.sh backup VI_KUBERNETES BACKUP
     notify_fault /usr/local/bin/keepalived-notify.sh fault VI_KUBERNETES FAULT
 }
-
-
