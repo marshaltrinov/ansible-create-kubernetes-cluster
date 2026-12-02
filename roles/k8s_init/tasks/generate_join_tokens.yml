@@ -24,7 +24,7 @@
 
 - name: Build control plane join command
   ansible.builtin.set_fact:
-    join_command_control_plane: "{{ join_token_control_plane_raw.stdout }} --control-plane --certificate-key {{ cert_key }}"
+    join_command_control_plane: "{{ join_token_control_plane_raw.stdout.strip() }} --control-plane --certificate-key {{ cert_key }}"
 
 - name: Generate join command for worker nodes
   ansible.builtin.command: >
@@ -35,16 +35,22 @@
 
 - name: Build worker join command
   ansible.builtin.set_fact:
-    join_command_worker: "{{ join_token_worker_raw.stdout }}"
+    join_command_worker: "{{ join_token_worker_raw.stdout.strip() }}"
 
 - name: Generate CA certificate hash
-  ansible.builtin.command: >
-    openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | openssl rsa -pubin -outform der 2>/dev/null | openssl dgst -sha256 -hex | sed 's/^.* //'
+  ansible.builtin.shell: >
+    set -o pipefail &&
+    openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt |
+    openssl rsa -pubin -outform der 2>/dev/null |
+    openssl dgst -sha256 -hex |
+    sed 's/^.* //'
+  args:
+    executable: /bin/bash
   register: ca_cert_hash
   changed_when: false
   failed_when: false
 
-- name: Set CA cert hash fact (with sha256: prefix for kubeadm join)
+- name: "Set CA cert hash fact (with sha256 prefix for kubeadm join)"
   ansible.builtin.set_fact:
     join_ca_cert_hash: "sha256:{{ ca_cert_hash.stdout.strip() }}"
 
@@ -60,12 +66,7 @@
 - name: Store join commands in shared location for other hosts
   ansible.builtin.copy:
     dest: /tmp/k8s-join-commands.json
-    content: |
-      {
-        "join_command_control_plane": "{{ join_command_control_plane }}",
-        "join_command_worker": "{{ join_command_worker }}",
-        "join_ca_cert_hash": "{{ join_ca_cert_hash }}"
-      }
+    content: "{{ {'join_command_control_plane': join_command_control_plane, 'join_command_worker': join_command_worker, 'join_ca_cert_hash': join_ca_cert_hash} | to_nice_json }}"
     mode: '0644'
   when: inventory_hostname == groups['control_plane'][0]
 
