@@ -1,7 +1,7 @@
 # =============================================================================
 # KEEPALIVED CONFIGURATION - Managed by Ansible
 # =============================================================================
-# Kubernetes Control Plane HA (VIP + VRRP)
+# Kubernetes Control Plane HA (VIP + VRRP) - Unicast on 10.20.0.0/24
 # =============================================================================
 
 global_defs {
@@ -10,7 +10,7 @@ global_defs {
 }
 
 vrrp_script check_haproxy {
-    script "timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/64430'"
+    script "/usr/bin/timeout 2 /bin/bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/64430'"
     interval 2
     timeout 2
     fall 3
@@ -23,9 +23,18 @@ vrrp_instance VI_KUBERNETES {
 
     interface {{ keepalived_interface }}
     virtual_router_id {{ keepalived_virtual_router_id }}
-    priority {% if inventory_hostname == groups['control_plane'][0] %}{{ keepalived_priority_base + 10 }}{% else %}{{ keepalived_priority_base }}{% endif %}
+    priority {% if inventory_hostname == groups['control_plane'][0] %}{{ keepalived_priority_base + 10 }}{% elif inventory_hostname == groups['control_plane'][1] %}{{ keepalived_priority_base + 5 }}{% else %}{{ keepalived_priority_base }}{% endif %}
 
     advert_int {{ keepalived_advert_int }}
+
+    unicast_src_ip {{ hostvars[inventory_hostname]['node_ip'] }}
+    unicast_peer {
+{% for host in groups['control_plane'] %}
+{% if host != inventory_hostname %}
+        {{ hostvars[host]['node_ip'] }}
+{% endif %}
+{% endfor %}
+    }
 
     authentication {
         auth_type {{ keepalived_auth_type }}
@@ -40,7 +49,7 @@ vrrp_instance VI_KUBERNETES {
         check_haproxy
     }
 
-    notify_master /usr/local/bin/keepalived-notify.sh master VI_KUBERNETES MASTER
-    notify_backup /usr/local/bin/keepalived-notify.sh backup VI_KUBERNETES BACKUP
-    notify_fault /usr/local/bin/keepalived-notify.sh fault VI_KUBERNETES FAULT
+    notify_master "/usr/local/bin/keepalived-notify.sh master VI_KUBERNETES MASTER"
+    notify_backup "/usr/local/bin/keepalived-notify.sh backup VI_KUBERNETES BACKUP"
+    notify_fault "/usr/local/bin/keepalived-notify.sh fault VI_KUBERNETES FAULT"
 }

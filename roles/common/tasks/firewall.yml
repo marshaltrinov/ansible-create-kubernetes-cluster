@@ -22,7 +22,7 @@
     - ansible_facts.os_family == "RedHat"
     - ha_enabled | default(false) | bool
   notify: Reload firewalld
-  
+
 - name: Open Kubelet API port (10250)
   ansible.builtin.firewalld:
     port: 10250/tcp
@@ -84,6 +84,17 @@
     state: enabled
     immediate: true
   when: ansible_facts.os_family == "RedHat"
+  notify: Reload firewalld
+
+- name: Open VRRP protocol (112) for Keepalived HA - control plane only
+  ansible.builtin.firewalld:
+    rich_rule: 'rule protocol value="vrrp" accept'
+    permanent: true
+    state: enabled
+    immediate: true
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - inventory_hostname in groups['control_plane']
   notify: Reload firewalld
 
 - name: Reload firewalld to apply all rules
