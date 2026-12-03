@@ -4,8 +4,13 @@
 # Kubernetes Control Plane HA (VIP + VRRP)
 # =============================================================================
 
+global_defs {
+    enable_script_security
+    script_user root
+}
+
 vrrp_script check_haproxy {
-    script "timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/6443'"
+    script "timeout 2 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/64430'"
     interval 2
     timeout 2
     fall 3
@@ -15,20 +20,26 @@ vrrp_script check_haproxy {
 
 vrrp_instance VI_KUBERNETES {
     state {% if inventory_hostname == groups['control_plane'][0] %}MASTER{% else %}BACKUP{% endif %}
+
     interface {{ keepalived_interface }}
     virtual_router_id {{ keepalived_virtual_router_id }}
     priority {% if inventory_hostname == groups['control_plane'][0] %}{{ keepalived_priority_base + 10 }}{% else %}{{ keepalived_priority_base }}{% endif %}
+
     advert_int {{ keepalived_advert_int }}
+
     authentication {
         auth_type {{ keepalived_auth_type }}
         auth_pass {{ keepalived_auth_pass }}
     }
+
     virtual_ipaddress {
         {{ keepalived_vip }}/32 dev {{ keepalived_interface }} label {{ keepalived_interface }}:vip
     }
+
     track_script {
         check_haproxy
     }
+
     notify_master /usr/local/bin/keepalived-notify.sh master VI_KUBERNETES MASTER
     notify_backup /usr/local/bin/keepalived-notify.sh backup VI_KUBERNETES BACKUP
     notify_fault /usr/local/bin/keepalived-notify.sh fault VI_KUBERNETES FAULT

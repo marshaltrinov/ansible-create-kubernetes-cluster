@@ -78,7 +78,7 @@
 
 - name: Debug HAProxy restart
   ansible.builtin.debug:
-    msg: "HAProxy restart: rc={{ haproxy_restart.rc }}, stderr={{ haproxy_restart.stderr }}"
+    msg: "HAProxy restart: failed={{ haproxy_restart.failed }}, status={{ haproxy_restart.status }}"
 
 - name: Check HAProxy status
   ansible.builtin.systemd:
@@ -89,9 +89,9 @@
   ansible.builtin.debug:
     msg: "HAProxy status: {{ haproxy_status.status }}"
 
-- name: Wait for HAProxy to be ready on port 6443
+- name: Wait for HAProxy to be ready on port 64430
   ansible.builtin.wait_for:
-    port: 6443
+    port: 64430
     host: "0.0.0.0"
     state: started
     timeout: 30

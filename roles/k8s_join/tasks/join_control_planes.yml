@@ -3,6 +3,18 @@
 # JOIN CONTROL PLANES — Join additional control plane nodes to the cluster
 # =============================================================================
 
+- name: Read join commands from shared file
+  ansible.builtin.slurp:
+    src: /tmp/k8s-join-commands.json
+  register: join_commands_file
+  delegate_to: "{{ groups['control_plane'][0] }}"
+
+- name: Set join command facts
+  ansible.builtin.set_fact:
+    join_command_control_plane: "{{ (join_commands_file.content | b64decode | from_json).join_command_control_plane }}"
+    join_command_worker: "{{ (join_commands_file.content | b64decode | from_json).join_command_worker }}"
+    join_ca_cert_hash: "{{ (join_commands_file.content | b64decode | from_json).join_ca_cert_hash }}"
+
 - name: Check if node is already part of cluster
   ansible.builtin.command: >
     kubectl get node {{ inventory_hostname }} --kubeconfig=/etc/kubernetes/admin.conf
@@ -17,10 +29,10 @@
     --cri-socket={{ containerd_cri_socket }}
   register: kubeadm_join_cp
   when: node_check.rc != 0
-  changed_when: "'This node has joined the cluster' in kubeadm_join_cp.stdout"
+  changed_when: "'This node has joined the cluster' in (kubeadm_join_cp.stdout | default(''))"
   failed_when:
     - kubeadm_join_cp.rc != 0
-    - "'already in the cluster' not in kubeadm_join_cp.stderr"
+    - "'already in the cluster' not in (kubeadm_join_cp.stderr | default(''))"
 
 - name: Display join output
   ansible.builtin.debug:

@@ -49,7 +49,7 @@
   ignore_errors: true
 
 - name: Test Kubernetes API health check via HAProxy
-  ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" --max-time 5 https://127.0.0.1:6443/healthz
+  ansible.builtin.command: curl -k -s -o /dev/null -w "%{http_code}" --max-time 5 https://127.0.0.1:64430/healthz
   register: api_health_check
   changed_when: false
   failed_when: false

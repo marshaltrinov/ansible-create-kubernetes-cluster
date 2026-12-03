@@ -12,6 +12,17 @@
   when: ansible_facts.os_family == "RedHat"
   notify: Reload firewalld
 
+- name: Open HAProxy Kubernetes API frontend port (64430)
+  ansible.builtin.firewalld:
+    port: "{{ control_plane_endpoint.split(':')[1] | default('64430') }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - ha_enabled | default(false) | bool
+  notify: Reload firewalld
+  
 - name: Open Kubelet API port (10250)
   ansible.builtin.firewalld:
     port: 10250/tcp
